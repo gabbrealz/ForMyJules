@@ -73,13 +73,13 @@ function parseMember(value: unknown): BoothMember | null {
 
 function parseConfig(value: unknown): BoothConfig | null {
   if (!isRecord(value)) return null
-  const { layoutId, scene, intervalId, removeBackground, filterId, frameColor } =
-    value
+  const { layoutId, scene, intervalId, removeBackground, filterId, frameColor, layerOrder } = value
   if (layoutId !== null && !isString(layoutId)) return null
   if (scene !== "one-scene" && scene !== "separate-cells") return null
   if (!isString(intervalId) || !isString(filterId)) return null
   if (typeof removeBackground !== "boolean") return null
   if (!isString(frameColor) || !/^#[0-9a-f]{6}$/i.test(frameColor)) return null
+  if (layerOrder !== undefined && (!Array.isArray(layerOrder) || !layerOrder.every(isId))) return null
   return {
     layoutId,
     scene,
@@ -87,13 +87,13 @@ function parseConfig(value: unknown): BoothConfig | null {
     removeBackground,
     filterId,
     frameColor: frameColor.toLowerCase(),
+    layerOrder: (layerOrder as number[] | undefined) ?? [],
   }
 }
 
 function parseRound(value: unknown): BoothRound | null {
   if (!isRecord(value)) return null
-  const { status, shots, intervalMs, startAt, firstShot, stoppedAt, taken, roster } =
-    value
+  const { status, shots, intervalMs, startAt, firstShot, stoppedAt, taken, roster } = value
   if (status !== "running" && status !== "stopped" && status !== "complete") {
     return null
   }

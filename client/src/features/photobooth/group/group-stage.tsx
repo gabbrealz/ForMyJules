@@ -8,6 +8,7 @@ import { AlphaUnpacker, drawFit, type PackSource } from "../rtc/alpha-pack"
 import type { RemotePreview } from "../rtc/use-peer-mesh"
 import { useBoothSessionContext } from "../session/booth-session-context"
 import { sceneAnchor } from "./scene-anchor"
+import { layerRoster } from "./layer-roster"
 
 // One cell of the frame, in canvas pixels. Same 4:3 as a photo.
 const STAGE_WIDTH = 640
@@ -67,8 +68,10 @@ type GroupStageProps = {
 
 /**
  * Everyone's live camera in ONE picture, laid out like a cell of the final frame:
- * - 'separate-cells': side by side, one slice each, in join order;
- * - 'one-scene': the cutouts layered on top of each other, the first to join at the back.
+ * - 'separate-cells': side by side, one slice each, left to right in the leader's layer order;
+ * - 'one-scene': the cutouts layered on top of each other, the first in the layer order at the back.
+ * The layer order is `config.layerOrder`. Anyone missing from it goes after the others, in join
+ * order, so with an empty order this is plain join order.
  * It is drawn in the leader's frame colour, mirrored and filtered like the photos, so the preview
  * is what each shot will look like. Purely a preview: the photos are taken from each camera.
  */
@@ -85,22 +88,32 @@ export function GroupStage({
   const videos = useRef(new Map<number, HTMLVideoElement>())
   const unpackers = useRef(new Map<number, AlphaUnpacker>())
 
-  const members = (state?.members ?? []).filter(
-    (member) => member.status === "active",
-  )
+  const members = (state?.members ?? []).filter((member) => member.status === "active")
   const memberKey = members.map((member) => member.id).join(",")
+  const layerKey = (state?.config.layerOrder ?? []).join(",")
   const scene = state?.config.scene ?? "separate-cells"
   const removeBackground = state?.config.removeBackground ?? false
   const frameColor = state?.config.frameColor ?? "#ffffff"
   const filter = getFilter(state?.config.filterId ?? "none").css
+
+  // The same order the slices are drawn in, so each name (and hidden video) is matched to its slice.
+  const orderedIds = layerRoster(
+    members.map(m => m.id),
+    layerKey ? layerKey.split(",").map(Number) : [],
+  )
+  const orderedMembers = orderedIds.flatMap(id => members.find(m => m.id === id) ?? [])
 
   useEffect(() => {
     const canvas = canvasRef.current
     const context = canvas?.getContext("2d")
     if (!canvas || !context) return
 
+    // Join order. Where someone stands in a shared scene comes from this (sceneAnchor), because
+    // that is what the photos and the packed video are made with. It must not follow the layers.
     const ids = memberKey ? memberKey.split(",").map(Number) : []
     const roster = ids.map((id) => ({ id, status: "active" }))
+    // Stacking order in one scene, slice order (left to right) in separate cells.
+    const drawOrder = layerRoster(ids, layerKey ? layerKey.split(",").map(Number) : [])
 
     /** What to draw for one person, or null if they have no picture yet. */
     const sourceFor = (id: number): PackSource | null => {
@@ -163,7 +176,7 @@ export function GroupStage({
       context.filter = filter
 
       const sliceWidth = STAGE_WIDTH / Math.max(1, ids.length)
-      ids.forEach((id, index) => {
+      drawOrder.forEach((id, index) => {
         const source = sourceFor(id)
         if (!source) return
         if (scene === "one-scene") {
@@ -178,7 +191,7 @@ export function GroupStage({
     frame = requestAnimationFrame(draw)
 
     return () => cancelAnimationFrame(frame)
-  }, [memberKey, me, cameraReady, scene, removeBackground, frameColor, filter, localSourceRef])
+  }, [memberKey, layerKey, me, cameraReady, scene, removeBackground, frameColor, filter, localSourceRef])
 
   // Forget the unpackers of people who left.
   useEffect(() => {
@@ -215,7 +228,7 @@ export function GroupStage({
         className="size-full"
       />
 
-      {members
+      {orderedMembers
         .filter((member) => member.id !== me)
         .map((member) => {
           const stream = previews.get(member.id)?.stream
@@ -230,7 +243,7 @@ export function GroupStage({
         })}
 
       {/* Names and connection status, over the slice each person is in. */}
-      {members.map((member, index) => {
+      {orderedMembers.map((member, index) => {
         const status = statusOf(member.id)
         const separate = scene === "separate-cells"
         // In one scene everyone shares the whole picture, so only the ones with a problem are listed.

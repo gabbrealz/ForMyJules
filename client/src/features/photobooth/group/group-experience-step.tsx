@@ -1,4 +1,5 @@
 import type { RefObject } from "react"
+import { ArrowDownIcon, ArrowUpIcon } from "lucide-react"
 
 import { Button } from "#components/ui/button"
 import {
@@ -22,6 +23,7 @@ import type { BoothScene } from "../session/types"
 import { describeDenied } from "./denied-message"
 import { GroupRoster } from "./group-roster"
 import { GroupStage } from "./group-stage"
+import { layerRoster } from "./layer-roster"
 import { WaitingForLeader } from "./waiting-for-leader"
 
 const SCENES: { id: BoothScene; name: string; hint: string }[] = [
@@ -51,12 +53,36 @@ export function GroupExperienceStep({
   /** This person's own camera (or its cutout), owned by the flow. */
   localSourceRef: RefObject<PackSource | null>
 }) {
-  const { state, isLeader, denied, actions } = useBoothSessionContext()
+  const { state, me, isLeader, denied, actions } = useBoothSessionContext()
   if (!state) return null
 
   const { config } = state
   const together = config.scene === "one-scene"
   const error = describeDenied(denied, ["go", "config"])
+
+  // The people in the round, in the leader's order (join order until the leader changes it): back
+  // to front in a shared scene, left to right in separate cells.
+  const active = state.members.filter((member) => member.status === "active")
+  const ordered = layerRoster(
+    active.map((member) => member.id),
+    config.layerOrder,
+  ).flatMap((id) => active.find((member) => member.id === id) ?? [])
+
+  const positionLabel = (index: number) => {
+    const last = ordered.length - 1
+    if (together) return index === 0 ? "Back" : index === last ? "Front" : "Middle"
+    return index === 0 ? "Left" : index === last ? "Right" : "Middle"
+  }
+
+  // Sends the whole new order, so the server never has to guess where somebody belongs.
+  const moveMember = (index: number, by: -1 | 1) => {
+    const target = index + by
+    if (target < 0 || target >= ordered.length) return
+    const ids = ordered.map((member) => member.id)
+    const [moved] = ids.splice(index, 1)
+    ids.splice(target, 0, moved)
+    actions.setConfig({ layerOrder: ids })
+  }
 
   return (
     <Card className="@container">
@@ -125,6 +151,54 @@ export function GroupExperienceStep({
                 {SCENES.find((scene) => scene.id === config.scene)?.hint}
               </p>
             </Field>
+
+            {ordered.length > 1 && (
+              <Field>
+                <FieldLabel>{together ? "Layers" : "Order"}</FieldLabel>
+                <ol className="flex flex-col gap-1.5">
+                  {ordered.map((member, index) => (
+                    <li
+                      key={member.id}
+                      className="flex items-center gap-2 rounded-md border py-1 pr-1 pl-2 text-sm"
+                    >
+                      <span className="w-14 shrink-0 text-xs text-muted-foreground">
+                        {positionLabel(index)}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-medium">
+                        {member.name}
+                        {member.id === me && " (you)"}
+                      </span>
+                      {isLeader && (
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="size-8 px-0 has-[>svg]:px-0"
+                            aria-label={`Move ${member.name} ${together ? "towards the back" : "left"}`}
+                            disabled={index === 0}
+                            onClick={() => moveMember(index, -1)}
+                          >
+                            <ArrowUpIcon />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="size-8 px-0 has-[>svg]:px-0"
+                            aria-label={`Move ${member.name} ${together ? "towards the front" : "right"}`}
+                            disabled={index === ordered.length - 1}
+                            onClick={() => moveMember(index, 1)}
+                          >
+                            <ArrowDownIcon />
+                          </Button>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </Field>
+            )}
 
             <Field>
               <FieldLabel>Filter</FieldLabel>

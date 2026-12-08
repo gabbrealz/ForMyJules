@@ -75,8 +75,7 @@ export function GroupPhotosStep({
   previews,
   localSourceRef,
 }: GroupPhotosStepProps) {
-  const { state, me, self, isLeader, denied, actions } =
-    useBoothSessionContext()
+  const { state, me, self, isLeader, denied, actions } = useBoothSessionContext()
 
   const captureRef = localSourceRef
   const [isOpen, setIsOpen] = useState(false)
@@ -91,12 +90,8 @@ export function GroupPhotosStep({
 
   // Everyone's decoded stills, for drawing the group's picture in each cell. Before a round the
   // roster is whoever is active, so the cells already have the right number of slices.
-  const rosterIds =
-    round?.roster ??
-    (state?.members
-      .filter((member) => member.status === "active")
-      .map((member) => member.id) ??
-      [])
+  const rosterIds = round?.roster ?? (state?.members.filter((member) => member.status === "active").map((member) => member.id) ?? [])
+  const layerOrder = state?.config.layerOrder ?? rosterIds;
   const { images } = useGroupFrameImages(stills, rosterIds, layout?.shots ?? 0)
   // Not resized to fill: scaled by the short side like the preview, and in one shared scene
   // placed on this person's side of it (in separate cells, the middle of the slice).
@@ -245,6 +240,7 @@ export function GroupPhotosStep({
                     shot={shot}
                     scene={state.config.scene}
                     roster={rosterIds}
+                    layerOrder={layerOrder}
                     images={images}
                     color={state.config.frameColor}
                     label={`Group photo ${shot + 1}`}

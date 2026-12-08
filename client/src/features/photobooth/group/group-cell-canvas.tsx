@@ -9,6 +9,8 @@ type GroupCellCanvasProps = {
   scene: BoothScene
   /** Ids of the people in the round, in join order. */
   roster: readonly number[]
+  /** The leader's order (`config.layerOrder`): stacking in one scene, slice order in separate cells. */
+  layerOrder: readonly number[]
   images: GroupImages
   /** The frame colour behind the pictures. */
   color: string
@@ -23,6 +25,7 @@ export function GroupCellCanvas({
   shot,
   scene,
   roster,
+  layerOrder,
   images,
   color,
   label,
@@ -32,9 +35,9 @@ export function GroupCellCanvas({
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    renderGroupCell(canvas, shot, scene, roster, images, color)
+    renderGroupCell(canvas, shot, scene, roster, layerOrder, images, color)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [images, shot, scene, color, roster.join(",")])
+  }, [images, shot, scene, color, roster.join(","), layerOrder.join(",")])
 
   return (
     <canvas ref={canvasRef} role="img" aria-label={label} className="size-full" />

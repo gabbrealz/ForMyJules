@@ -1,4 +1,5 @@
 import { PHOTO_ASPECT } from "../constants"
+import { layerRoster } from "./layer-roster"
 import { getFrameMetrics, type FrameCell } from "../render-frame"
 import type { PhotoLayout } from "../types"
 import type { BoothScene } from "../session/types"
@@ -47,9 +48,13 @@ function drawCover(
  * Draws everyone's picture for one shot into `cell`. Shared by the whole frame and the single-cell
  * preview, so a cell looks the same in both.
  *
- * - 'one-scene': the cutouts are layered on top of each other, the first person to join at the
- *   back, the last at the front (`roster` is in join order).
- * - 'separate-cells': the cell is split into side-by-side parts, one per person, in join order.
+ * `roster` is the people in the round, in join order. `layerOrder` is the leader's order
+ * (`config.layerOrder`): people missing from it go after the others, in join order.
+ *
+ * - 'one-scene': the cutouts are layered on top of each other, the first in the order at the back,
+ *   the last at the front. Where each person stands comes from their own still, not from here.
+ * - 'separate-cells': the cell is split into side-by-side parts, one per person, left to right in
+ *   the order.
  */
 function drawGroupCell(
   context: CanvasRenderingContext2D,
@@ -57,18 +62,21 @@ function drawGroupCell(
   shot: number,
   scene: BoothScene,
   roster: readonly number[],
+  layerOrder: readonly number[],
   images: GroupImages,
 ) {
+  const orderedRoster = layerRoster(roster, layerOrder)
+
   if (scene === "one-scene") {
-    for (const id of roster) {
+    for (const id of orderedRoster) {
       const image = images.get(id)?.[shot]
       if (image) context.drawImage(image, cell.x, cell.y, cell.width, cell.height)
     }
     return
   }
 
-  const part = cell.width / roster.length
-  roster.forEach((id, index) => {
+  const part = cell.width / orderedRoster.length
+  orderedRoster.forEach((id, index) => {
     const image = images.get(id)?.[shot]
     if (!image) return
     context.save()
@@ -85,9 +93,12 @@ function drawGroupCell(
  * this with the same inputs, so every screen draws the same picture, and the one that saves it
  * saves exactly what everyone saw.
  *
- * - 'one-scene': in each cell the cutouts are layered on top of each other, the first person to
- *   join at the back, the last at the front (`roster` is in join order).
- * - 'separate-cells': each cell is split into side-by-side parts, one per person, in join order.
+ * - 'one-scene': in each cell the cutouts are layered on top of each other, the first in
+ *   `layerOrder` at the back, the last at the front.
+ * - 'separate-cells': each cell is split into side-by-side parts, one per person, left to right
+ *   in `layerOrder`.
+ *
+ * `roster` is in join order; with an empty `layerOrder` that order is used. See `drawGroupCell`.
  *
  * Resizing the canvas clears it, so every call redraws from scratch.
  */
@@ -96,6 +107,7 @@ export function renderGroupFrame(
   layout: PhotoLayout,
   scene: BoothScene,
   roster: readonly number[],
+  layerOrder: readonly number[],
   images: GroupImages,
   color: string,
 ) {
@@ -111,7 +123,7 @@ export function renderGroupFrame(
   context.imageSmoothingQuality = "high"
 
   cells.forEach((cell, shot) => {
-    drawGroupCell(context, cell, shot, scene, roster, images)
+    drawGroupCell(context, cell, shot, scene, roster, layerOrder, images)
   })
 }
 
@@ -126,6 +138,7 @@ export function renderGroupCell(
   shot: number,
   scene: BoothScene,
   roster: readonly number[],
+  layerOrder: readonly number[],
   images: GroupImages,
   color: string,
 ) {
@@ -141,5 +154,5 @@ export function renderGroupCell(
   context.fillRect(0, 0, width, height)
   context.imageSmoothingQuality = "high"
 
-  drawGroupCell(context, { x: 0, y: 0, width, height }, shot, scene, roster, images)
+  drawGroupCell(context, { x: 0, y: 0, width, height }, shot, scene, roster, layerOrder, images)
 }

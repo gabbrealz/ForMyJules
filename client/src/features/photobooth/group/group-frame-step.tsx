@@ -36,12 +36,7 @@ import { FRAME_COLORS } from "../frame-colors"
 import { canvasToFile } from "../render-frame"
 import { useBoothSessionContext } from "../session/booth-session-context"
 import { describeDenied } from "./denied-message"
-import {
-  loadStillImage,
-  renderGroupFrame,
-  type GroupImages,
-} from "./render-group-frame"
-import { shotCount } from "./round-timeline"
+import { renderGroupFrame } from "./render-group-frame"
 import type { GroupStills } from "./use-group-stills"
 import { WaitingForLeader } from "./waiting-for-leader"
 import { useGroupFrameImages } from "../hooks/use-group-frame-images.ts"
@@ -98,15 +93,16 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
 
   const total = layout?.shots ?? 0
   const rosterIds = round?.roster ?? (state?.members.filter(m => m.status === "active").map(m => m.id) ?? [])
+  const layerOrder = state?.config.layerOrder ?? rosterIds;
   const { images, complete } = useGroupFrameImages(stills, rosterIds, total)
 
   // The canvas is also what gets saved and downloaded, so they can't drift apart.
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas || !layout || !state) return
-    renderGroupFrame(canvas, layout, scene, rosterIds, images, serverColor)
+    renderGroupFrame(canvas, layout, scene, rosterIds, layerOrder, images, serverColor)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [images, layout, scene, serverColor, rosterIds.join(",")])
+  }, [images, layout, scene, serverColor, rosterIds.join(","), layerOrder.join(",")])
 
   // Once the server shows my colour, stop overriding it.
   useEffect(() => {
@@ -201,8 +197,7 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
   const savingByMe = isSaving && final?.save.by === me
   const isDone = saveStatus === "saved"
   const controlsLocked = !isLeader || isSaving || isDone
-  const error =
-    localError ?? describeDenied(denied, ["save-claim", "new-round", "go"])
+  const error = localError ?? describeDenied(denied, ["save-claim", "new-round", "go"])
 
   return (
     <Card>
