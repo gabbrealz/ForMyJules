@@ -57,6 +57,7 @@ interface MemberRecord {
 const defaultConfig = (): BoothConfig => ({
   layoutId: null,
   scene: 'separate-cells',
+  layerOrder: [],
   intervalId: 'five',
   removeBackground: false,
   filterId: 'none',
@@ -261,8 +262,15 @@ export class BoothSession {
     const next: BoothConfig = { ...this.config, ...patch };
     if (next.scene === 'one-scene') next.removeBackground = true; // cutouts are required to layer people
 
+    if (patch.layerOrder) {
+      const active = new Set(this.members.filter((m) => m.status === "active").map((m) => m.id))
+      next.layerOrder = [...new Set(patch.layerOrder)].filter((id) => active.has(id))
+    }
+
     const changed = (Object.keys(next) as (keyof BoothConfig)[]).some(
-      (key) => next[key] !== this.config[key],
+      (key) => key === "layerOrder"
+        ? next[key].join(",") !== this.config[key].join(",")
+        : next[key] !== this.config[key],
     );
     if (changed) {
       this.config = next;

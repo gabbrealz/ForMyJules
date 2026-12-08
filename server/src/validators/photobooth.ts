@@ -6,6 +6,7 @@ import {
   BOOTH_LAYOUT_IDS,
   BOOTH_MAX_SDP_CHARS,
   BOOTH_MAX_SHOTS,
+  BOOTH_MAX_MEMBERS
 } from '../sockets/photobooth.constants';
 
 // Message ids are socket connection ids: positive integers.
@@ -23,6 +24,7 @@ const configPatchSchema = z
   .object({
     layoutId: z.enum(BOOTH_LAYOUT_IDS).optional(),
     scene: z.enum(['one-scene', 'separate-cells']).optional(),
+    layerOrder: z.array(memberId).max(BOOTH_MAX_MEMBERS).optional(),
     intervalId: z.enum(BOOTH_INTERVAL_IDS).optional(),
     removeBackground: z.boolean().optional(),
     filterId: z.enum(BOOTH_FILTER_IDS).optional(),

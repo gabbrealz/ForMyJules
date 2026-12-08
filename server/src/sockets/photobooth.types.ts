@@ -28,6 +28,12 @@ export interface BoothConfig {
   /** Layout id from the client's LAYOUTS. Null until the leader picks one. */
   layoutId: string | null;
   scene: BoothScene;
+  /**
+   * Member ids in the leader's order: back to front in a shared scene, left to right in separate
+   * cells. Anyone missing from it (joined later) goes after the others, in join order, so an
+   * empty list means plain join order. Only changeable before the countdown starts.
+   */
+  layerOrder: number[];
   /** Interval id from the client's INTERVALS ('three' | 'five' | 'seven' | 'nine'). */
   intervalId: string;
   /** Always true in 'one-scene' mode. The leader's choice in 'separate-cells'. */
@@ -41,7 +47,8 @@ export interface BoothConfig {
 export interface BoothMember {
   /**
    * The id of this person's socket connection. It is the id used in WebRTC signalling and on
-   * stills. Members are listed in JOIN ORDER, which also decides layering (first = at the back).
+   * stills. Members are listed in JOIN ORDER, which decides where people stand in a shared scene;
+   * stacking and slice order come from `BoothConfig.layerOrder`.
    */
   id: number;
   name: string;
