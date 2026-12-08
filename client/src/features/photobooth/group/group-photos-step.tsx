@@ -33,8 +33,10 @@ import type { CameraState } from "../hooks/use-camera"
 import type { PackSource } from "../rtc/alpha-pack"
 import type { RemotePreview } from "../rtc/use-peer-mesh"
 import { useBoothSessionContext } from "../session/booth-session-context"
+import { useGroupFrameImages } from "../hooks/use-group-frame-images"
 import { encodeStill, snapshotStill } from "./capture-still"
 import { describeDenied } from "./denied-message"
+import { GroupCellCanvas } from "./group-cell-canvas"
 import { GroupRoster } from "./group-roster"
 import { GroupStage } from "./group-stage"
 import { sceneAnchor } from "./scene-anchor"
@@ -86,6 +88,16 @@ export function GroupPhotosStep({
   const round = state?.round ?? null
   const layout = LAYOUTS.find((candidate) => candidate.id === state?.config.layoutId)
   const filter = getFilter(state?.config.filterId ?? "none").css
+
+  // Everyone's decoded stills, for drawing the group's picture in each cell. Before a round the
+  // roster is whoever is active, so the cells already have the right number of slices.
+  const rosterIds =
+    round?.roster ??
+    (state?.members
+      .filter((member) => member.status === "active")
+      .map((member) => member.id) ??
+      [])
+  const { images } = useGroupFrameImages(stills, rosterIds, layout?.shots ?? 0)
   // Not resized to fill: scaled by the short side like the preview, and in one shared scene
   // placed on this person's side of it (in separate cells, the middle of the slice).
   const anchor =
@@ -158,7 +170,9 @@ export function GroupPhotosStep({
     const received = state.members.filter(
       (member) => stills.get(member.id, shot) !== undefined,
     ).length
-    return { shot, mine, received }
+    // Decoded, not just received: the cell appears once there is something to draw in it.
+    const hasGroupImage = rosterIds.some((id) => images.get(id)?.[shot] !== undefined)
+    return { shot, mine, received, hasGroupImage }
   })
   const rosterSize = round?.roster.length ?? state.members.length
 
@@ -218,7 +232,7 @@ export function GroupPhotosStep({
               gridTemplateColumns: `repeat(${total === 6 ? 3 : Math.min(total, 4)}, minmax(0, 1fr))`,
             }}
           >
-            {slots.map(({ shot, mine, received }) => (
+            {slots.map(({ shot, received, hasGroupImage }) => (
               <li
                 key={shot}
                 className={cn(
@@ -226,11 +240,14 @@ export function GroupPhotosStep({
                   isRunning && !isComplete && shot === nextShot && "ring-2 ring-primary",
                 )}
               >
-                {mine ? (
-                  <img
-                    src={mine.url}
-                    alt={`Your photo ${shot + 1}`}
-                    className="size-full object-cover"
+                {hasGroupImage ? (
+                  <GroupCellCanvas
+                    shot={shot}
+                    scene={state.config.scene}
+                    roster={rosterIds}
+                    images={images}
+                    color={state.config.frameColor}
+                    label={`Group photo ${shot + 1}`}
                   />
                 ) : (
                   <span className="grid size-full place-items-center text-sm text-muted-foreground">

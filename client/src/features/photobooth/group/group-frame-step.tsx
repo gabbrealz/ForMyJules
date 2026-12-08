@@ -44,6 +44,7 @@ import {
 import { shotCount } from "./round-timeline"
 import type { GroupStills } from "./use-group-stills"
 import { WaitingForLeader } from "./waiting-for-leader"
+import { useGroupFrameImages } from "../hooks/use-group-frame-images.ts"
 
 const FRAME_SHADOW =
   "0 0 0 1px rgba(128, 128, 128, 0.15), 0 0 24px 4px rgba(0, 0, 0, 0.33)"
@@ -76,17 +77,13 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
   const navigate = useNavigate()
   const user = useRequiredUser()
   const canSave = canManagePhotos(user)
-  const { state, me, self, isLeader, denied, actions } =
-    useBoothSessionContext()
+  const { state, me, self, isLeader, denied, actions } = useBoothSessionContext()
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const savingFor = useRef<number | null>(null)
-  const imageCache = useRef(new Map<string, HTMLImageElement>())
   const colorTimer = useRef<number | undefined>(undefined)
 
-  const [images, setImages] = useState<GroupImages>(new Map())
-  const [complete, setComplete] = useState(false)
   const [pendingColor, setPendingColor] = useState<string | null>(null)
   const [localError, setLocalError] = useState<string | null>(null)
 
@@ -99,55 +96,17 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
   const saveStatus = final?.save.status ?? "none"
   const savedBy = state?.members.find((member) => member.id === final?.save.by)
 
-  const count = round ? shotCount(round) : 0
-  const rosterKey = round?.roster.join(",") ?? ""
-
-  // Decode everyone's stills as they arrive; colour changes only redraw.
-  useEffect(() => {
-    if (!round) return
-    let cancelled = false
-
-    const load = async () => {
-      const next = new Map<number, (HTMLImageElement | undefined)[]>()
-      let allThere = true
-      for (const id of round.roster) {
-        const row: (HTMLImageElement | undefined)[] = []
-        for (let shot = 0; shot < count; shot += 1) {
-          const entry = stills.get(id, shot)
-          if (!entry) {
-            row.push(undefined)
-            allThere = false
-            continue
-          }
-          try {
-            row.push(await loadStillImage(entry.url, imageCache.current))
-          } catch {
-            row.push(undefined)
-            allThere = false
-          }
-        }
-        next.set(id, row)
-      }
-      if (cancelled) return
-      setImages(next)
-      setComplete(allThere && count > 0)
-    }
-    void load()
-
-    return () => {
-      cancelled = true
-    }
-    // `rosterKey` stands in for round.roster, which is a new array on every state message.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stills, stills.version, rosterKey, count])
+  const total = layout?.shots ?? 0
+  const rosterIds = round?.roster ?? (state?.members.filter(m => m.status === "active").map(m => m.id) ?? [])
+  const { images, complete } = useGroupFrameImages(stills, rosterIds, total)
 
   // The canvas is also what gets saved and downloaded, so they can't drift apart.
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || !layout || !round) return
-    renderGroupFrame(canvas, layout, scene, round.roster, images, color)
+    if (!canvas || !layout || !state) return
+    renderGroupFrame(canvas, layout, scene, rosterIds, images, serverColor)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [images, layout, scene, rosterKey, color])
+  }, [images, layout, scene, serverColor, rosterIds.join(",")])
 
   // Once the server shows my colour, stop overriding it.
   useEffect(() => {

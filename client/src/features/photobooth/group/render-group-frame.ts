@@ -1,6 +1,10 @@
-import { getFrameMetrics } from "../render-frame"
+import { PHOTO_ASPECT } from "../constants"
+import { getFrameMetrics, type FrameCell } from "../render-frame"
 import type { PhotoLayout } from "../types"
 import type { BoothScene } from "../session/types"
+
+/** Width of one cell in the step 3 preview, in canvas pixels. The frame itself uses larger cells. */
+const PREVIEW_CELL_WIDTH = 480
 
 /** Everyone's decoded stills: member id -> one image per shot (undefined where one is missing). */
 export type GroupImages = ReadonlyMap<number, readonly (HTMLImageElement | undefined)[]>
@@ -40,6 +44,43 @@ function drawCover(
 }
 
 /**
+ * Draws everyone's picture for one shot into `cell`. Shared by the whole frame and the single-cell
+ * preview, so a cell looks the same in both.
+ *
+ * - 'one-scene': the cutouts are layered on top of each other, the first person to join at the
+ *   back, the last at the front (`roster` is in join order).
+ * - 'separate-cells': the cell is split into side-by-side parts, one per person, in join order.
+ */
+function drawGroupCell(
+  context: CanvasRenderingContext2D,
+  cell: FrameCell,
+  shot: number,
+  scene: BoothScene,
+  roster: readonly number[],
+  images: GroupImages,
+) {
+  if (scene === "one-scene") {
+    for (const id of roster) {
+      const image = images.get(id)?.[shot]
+      if (image) context.drawImage(image, cell.x, cell.y, cell.width, cell.height)
+    }
+    return
+  }
+
+  const part = cell.width / roster.length
+  roster.forEach((id, index) => {
+    const image = images.get(id)?.[shot]
+    if (!image) return
+    context.save()
+    context.beginPath()
+    context.rect(cell.x + index * part, cell.y, part, cell.height)
+    context.clip()
+    drawCover(context, image, cell.x + index * part, cell.y, part, cell.height)
+    context.restore()
+  })
+}
+
+/**
  * Draws the group's frame, from everyone's stills and the leader's frame colour. Every screen runs
  * this with the same inputs, so every screen draws the same picture, and the one that saves it
  * saves exactly what everyone saw.
@@ -70,24 +111,35 @@ export function renderGroupFrame(
   context.imageSmoothingQuality = "high"
 
   cells.forEach((cell, shot) => {
-    if (scene === "one-scene") {
-      for (const id of roster) {
-        const image = images.get(id)?.[shot]
-        if (image) context.drawImage(image, cell.x, cell.y, cell.width, cell.height)
-      }
-      return
-    }
-
-    const part = cell.width / roster.length
-    roster.forEach((id, index) => {
-      const image = images.get(id)?.[shot]
-      if (!image) return
-      context.save()
-      context.beginPath()
-      context.rect(cell.x + index * part, cell.y, part, cell.height)
-      context.clip()
-      drawCover(context, image, cell.x + index * part, cell.y, part, cell.height)
-      context.restore()
-    })
+    drawGroupCell(context, cell, shot, scene, roster, images)
   })
+}
+
+/**
+ * Draws one shot's cell on its own, in the frame colour, at the same 4:3 as a frame cell. Used by
+ * the photos step to show the group's picture for each shot as the stills arrive. Smaller than the
+ * frame's cells, since it is only a preview. Resizing the canvas clears it, so every call redraws
+ * from scratch.
+ */
+export function renderGroupCell(
+  canvas: HTMLCanvasElement,
+  shot: number,
+  scene: BoothScene,
+  roster: readonly number[],
+  images: GroupImages,
+  color: string,
+) {
+  const width = PREVIEW_CELL_WIDTH
+  const height = Math.round(width / PHOTO_ASPECT)
+  canvas.width = width
+  canvas.height = height
+
+  const context = canvas.getContext("2d")
+  if (!context) return
+
+  context.fillStyle = color
+  context.fillRect(0, 0, width, height)
+  context.imageSmoothingQuality = "high"
+
+  drawGroupCell(context, { x: 0, y: 0, width, height }, shot, scene, roster, images)
 }
