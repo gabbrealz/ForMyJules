@@ -23,6 +23,7 @@ export { PHOTO_PAGE_SIZE } from "./utils.ts"
 export { GalleryToolbar } from "./components/gallery-toolbar.tsx"
 export { PhotoGallery } from "./components/photo-gallery.tsx"
 export { UploadPhotosButton } from "./components/upload-photos-button.tsx"
+export { ImageViewer } from "./components/image-viewer.tsx"
 
 export { usePhotoFeed } from "./hooks/use-photo-feed.ts"
 export type { PhotoFeed } from "./hooks/use-photo-feed.ts"

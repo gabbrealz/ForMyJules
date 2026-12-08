@@ -31,6 +31,8 @@ import type { Experience, PhotoLayout } from "../types"
 import { CameraPreview } from "./camera-preview"
 import { STEP_BUTTON_CLASS, StepActions } from "./step-actions"
 
+import { ImageViewer } from "#features/photos"
+
 /** The camera modal's buttons: bigger than the step buttons, same text and icon size. */
 const CAMERA_BUTTON_CLASS = "h-14 min-w-44 px-10 has-[>svg]:px-10"
 
@@ -147,6 +149,9 @@ export function TakePhotosStep({
 
   // 0 means no flash. Each capture bumps it, which mounts a fresh flash element.
   const [flashId, setFlashId] = useState(0)
+
+  const [openImageUrl, setOpenImageUrl] = useState<string | null>(null)
+  const openPhoto = photos.find((photo) => photo === openImageUrl) ?? null
 
   const filter = getFilter(experience.filterId).css
   const taken = photos.length
@@ -320,7 +325,9 @@ export function TakePhotosStep({
                   <img
                     src={photos[index]}
                     alt={`Photo ${index + 1}`}
-                    className="size-full object-cover"
+                    tabIndex={1}
+                    onClick={() => setOpenImageUrl(photos[index])}
+                    className="cursor-pointer size-full object-cover"
                   />
                 ) : (
                   <span className="grid size-full place-items-center text-sm text-muted-foreground">
@@ -452,6 +459,11 @@ export function TakePhotosStep({
           </div>
         </DialogContent>
       </Dialog>
+
+      <ImageViewer
+        imageUrl={openPhoto}
+        onClose={() => setOpenImageUrl(null)}
+      />
     </>
   )
 }
