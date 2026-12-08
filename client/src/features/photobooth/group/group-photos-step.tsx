@@ -202,6 +202,7 @@ export function GroupPhotosStep({
             <div className="flex justify-center">
               <Button
                 type="button"
+                hasRipple={true}
                 className={cn(STEP_BUTTON_CLASS, "h-12")}
                 onClick={() => setIsOpen(true)}
                 disabled={!camera.stream}
@@ -384,6 +385,7 @@ export function GroupPhotosStep({
                   <Button
                     type="button"
                     variant="outline"
+                    hasRipple={true}
                     className={CAMERA_BUTTON_CLASS}
                     onClick={actions.stop}
                   >
@@ -392,6 +394,7 @@ export function GroupPhotosStep({
                 ) : isComplete ? (
                   <Button
                     type="button"
+                    hasRipple={true}
                     className={CAMERA_BUTTON_CLASS}
                     onClick={closeWindow}
                   >
@@ -401,6 +404,7 @@ export function GroupPhotosStep({
                   <Button
                     type="button"
                     className={CAMERA_BUTTON_CLASS}
+                    hasRipple={true}
                     onClick={isStopped ? actions.continueRound : actions.start}
                     disabled={!everyoneReady || !ready}
                   >
@@ -411,6 +415,7 @@ export function GroupPhotosStep({
                   <Button
                     type="button"
                     variant="outline"
+                    hasRipple={true}
                     className={CAMERA_BUTTON_CLASS}
                     onClick={actions.retake}
                   >
@@ -421,6 +426,7 @@ export function GroupPhotosStep({
             ) : isComplete ? (
               <Button
                 type="button"
+                hasRipple={true}
                 className={CAMERA_BUTTON_CLASS}
                 onClick={closeWindow}
               >

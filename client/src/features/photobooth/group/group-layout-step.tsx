@@ -49,6 +49,7 @@ export function GroupLayoutStep() {
                 key={layout.id}
                 type="button"
                 variant={selected ? "default" : "outline"}
+                hasRipple={true}
                 aria-pressed={selected}
                 // Disabled, not hidden: the others still see which one is chosen.
                 disabled={!isLeader}

@@ -335,6 +335,7 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
               <Button
                 type="button"
                 variant="outline"
+                hasRipple={true}
                 className={FOOTER_BUTTON_CLASS}
                 onClick={download}
               >
@@ -344,6 +345,7 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
                 <Button
                   type="button"
                   variant="outline"
+                  hasRipple={true}
                   className={FOOTER_BUTTON_CLASS}
                   onClick={actions.newRound}
                 >
@@ -354,6 +356,7 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
               )}
               <Button
                 type="button"
+                hasRipple={true}
                 className={FOOTER_BUTTON_CLASS}
                 onClick={() => navigate("/gallery")}
               >
@@ -367,6 +370,7 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
               <Button
                 type="button"
                 variant="outline"
+                hasRipple={true}
                 className={FOOTER_BUTTON_CLASS}
                 // The server has no way back to the photos step except throwing the round away.
                 onClick={actions.retake}
@@ -382,6 +386,7 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
               <Button
                 type="button"
                 variant="outline"
+                hasRipple={true}
                 className={FOOTER_BUTTON_CLASS}
                 onClick={download}
                 disabled={!complete}
@@ -390,6 +395,7 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
               </Button>
               <Button
                 type="button"
+                hasRipple={true}
                 className={FOOTER_BUTTON_CLASS}
                 onClick={actions.claimSave}
                 disabled={!complete || !canSave || isSaving}

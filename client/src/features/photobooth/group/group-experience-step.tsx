@@ -110,6 +110,7 @@ export function GroupExperienceStep({
                       type="button"
                       size="sm"
                       variant={selected ? "default" : "outline"}
+                      hasRipple={true}
                       aria-pressed={selected}
                       disabled={!isLeader}
                       onClick={() => actions.setConfig({ scene: scene.id })}
@@ -136,6 +137,7 @@ export function GroupExperienceStep({
                       type="button"
                       size="sm"
                       variant={selected ? "default" : "outline"}
+                      hasRipple={true}
                       aria-pressed={selected}
                       disabled={!isLeader}
                       onClick={() => actions.setConfig({ filterId: filter.id })}
@@ -159,6 +161,7 @@ export function GroupExperienceStep({
                       type="button"
                       size="sm"
                       variant={selected ? "default" : "outline"}
+                      hasRipple={true}
                       aria-pressed={selected}
                       disabled={!isLeader}
                       onClick={() =>
