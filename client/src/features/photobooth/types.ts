@@ -5,6 +5,12 @@
  */
 export type PhotoboothMode = "solo" | "with-others"
 
+export type PhotoBackgroundMode = {
+  mode: "origin" | "meowl"
+  label: string
+  imageUrl: string
+}
+
 export type PhotoLayout = {
   id: string
   name: string
@@ -30,5 +36,5 @@ export type Experience = {
   filterId: string
   intervalId: string
   /** Cut the person out of the camera background (live, on the GPU). */
-  removeBackground: boolean
+  backgroundMode: PhotoBackgroundMode
 }

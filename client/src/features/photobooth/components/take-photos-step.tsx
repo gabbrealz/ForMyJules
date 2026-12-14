@@ -144,6 +144,8 @@ export function TakePhotosStep({
   const [isOpen, setIsOpen] = useState(false)
   const [isRunning, setIsRunning] = useState(false)
 
+  const bgImageRef = useRef<HTMLImageElement | null>(null)
+
   const intervalSeconds = getIntervalSeconds(experience.intervalId)
   const [countdown, setCountdown] = useState(intervalSeconds)
 
@@ -186,14 +188,36 @@ export function TakePhotosStep({
     context.filter = filter
     context.translate(sw, 0)
     context.scale(-1, 1)
-    // With the background removed the source is transparent outside the person,
-    // and the PNG keeps that.
+
+    const bgImg = bgImageRef.current
+    if (experience.backgroundMode.imageUrl && bgImg?.complete && bgImg.naturalWidth) {
+      const scale = Math.max(sw / bgImg.naturalWidth, sh / bgImg.naturalHeight)
+      const drawW = bgImg.naturalWidth * scale
+      const drawH = bgImg.naturalHeight * scale
+      const dx = (sw - drawW) / 2
+      const dy = (sh - drawH) / 2
+      context.drawImage(bgImg, dx, dy, drawW, drawH)
+    }
     context.drawImage(source, sx, sy, sw, sh, 0, 0, sw, sh)
 
     onCapture(canvas.toDataURL("image/png"))
     setFlashId((id) => id + 1) // the only place a flash is triggered
     return true
   }, [filter, onCapture])
+
+  useEffect(() => {
+    const url = experience.backgroundMode.imageUrl;
+    if (!url) {
+      bgImageRef.current = null
+      return
+    }
+    const img = new Image()
+    img.crossOrigin = "anonymous"
+    img.onload = () => {
+      bgImageRef.current = img
+    }
+    img.src = url
+  }, [experience.backgroundMode.imageUrl])
 
   // One tick per second; the photo is taken when the countdown reaches zero.
   // `taken` is a dependency so the timer re-arms after each capture.
@@ -374,13 +398,13 @@ export function TakePhotosStep({
             </Button>
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 xl:flex-row xl:items-center xl:justify-center xl:[container-type:size]">
-            <div className="relative grid min-h-0 w-full flex-1 place-items-center max-xl:[container-type:size] xl:block xl:w-[min(calc(100cqw_-_2*(100cqh*2/3_+_1rem)),calc(100cqh*4/3))] xl:flex-none">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 xl:flex-row xl:items-center xl:justify-center xl:@container-size">
+            <div className="relative grid min-h-0 w-full flex-1 place-items-center max-xl:@container-size xl:block xl:w-[min(calc(100cqw-2*(100cqh*2/3+1rem)),calc(100cqh*4/3))] xl:flex-none">
               <CameraPreview
                 camera={camera}
                 filter={filter}
                 captureRef={captureRef}
-                removeBackground={experience.removeBackground}
+                backgroundMode={experience.backgroundMode}
                 className="w-[min(100cqw,calc(100cqh*4/3))] xl:w-full"
               >
                 <Badge variant="secondary" className="absolute top-3 left-3">

@@ -1,12 +1,14 @@
 import {
   useEffect,
   useRef,
-  type CSSProperties,
   type ReactNode,
   type RefObject,
 } from "react"
 import { cn } from "cn"
 import { RefreshCwIcon } from "lucide-react"
+
+import { type PhotoBackgroundMode } from "../types"
+import { BACKGROUND_OPTIONS } from "../constants"
 
 import { Button } from "#components/ui/button"
 import { Spinner } from "#components/ui/spinner"
@@ -18,7 +20,7 @@ type CameraPreviewProps = {
   camera: CameraState
   filter?: string
   videoRef?: RefObject<HTMLVideoElement | null>
-  removeBackground?: boolean
+  backgroundMode?: PhotoBackgroundMode
   /**
    * Receives the element to take photos from: the cutout canvas while the
    * background is removed, otherwise the <video>. Both are unmirrored and
@@ -30,20 +32,12 @@ type CameraPreviewProps = {
   children?: ReactNode
 }
 
-// Shown behind the cutout so the transparent area is visible.
-const CHECKERBOARD: CSSProperties = {
-  backgroundColor: "#f4f4f5",
-  backgroundImage:
-    "conic-gradient(#d4d4d8 25%, transparent 0 50%, #d4d4d8 0 75%, transparent 0)",
-  backgroundSize: "24px 24px",
-}
-
 // Mirrored like a selfie camera, cropped to 4:3 to match captured photos.
 export function CameraPreview({
   camera,
   filter,
   videoRef,
-  removeBackground = false,
+  backgroundMode = BACKGROUND_OPTIONS[0],
   captureRef,
   className,
   children,
@@ -52,6 +46,8 @@ export function CameraPreview({
   const ref = videoRef ?? ownRef
   const cutoutRef = useRef<HTMLCanvasElement>(null)
   const { stream, error, isStarting, retry } = camera
+
+  const removeBackground = backgroundMode.mode !== "origin"
 
   useEffect(() => {
     if (ref.current) ref.current.srcObject = stream
@@ -74,7 +70,10 @@ export function CameraPreview({
 
   return (
     <div
-      style={showCutout ? CHECKERBOARD : undefined}
+      style={showCutout && backgroundMode.imageUrl
+        ? { backgroundImage: `url('${backgroundMode.imageUrl}')`, backgroundSize: "cover" }
+        : undefined
+      }
       className={cn(
         "relative aspect-4/3 w-full overflow-hidden rounded-xl border bg-black/90 shadow-lg",
         className,
@@ -89,11 +88,6 @@ export function CameraPreview({
         </div>
       ) : (
         <>
-          {/*
-            The video stays mounted and playing, because it is the source of
-            every frame. It is only made see-through (not hidden) while the
-            cutout covers it: browsers may stop updating a hidden video.
-          */}
           <video
             ref={ref}
             autoPlay

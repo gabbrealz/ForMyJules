@@ -1,4 +1,4 @@
-import type { CameraFilter, TimeInterval, Experience, PhotoLayout } from "./types"
+import type { CameraFilter, TimeInterval, Experience, PhotoLayout, PhotoBackgroundMode } from "./types"
 
 export const LAYOUTS: PhotoLayout[] = [
   { id: "single", name: "Single", shots: 1, columns: 1 },
@@ -34,10 +34,15 @@ export const INTERVALS: TimeInterval[] = [
   { id: "nine", seconds: 10 },
 ]
 
+export const BACKGROUND_OPTIONS: PhotoBackgroundMode[] = [
+  { mode: "origin", label: "None", imageUrl: "" },
+  { mode: "meowl", label: "Meowl", imageUrl: "/images/photobooth/meowl.jpg" },
+]
+
 export const DEFAULT_EXPERIENCE: Experience = {
   filterId: "none",
   intervalId: "five",
-  removeBackground: false
+  backgroundMode: BACKGROUND_OPTIONS[0],
 }
 
 /** Preview and captured photos share this ratio so what you see is what you get. */

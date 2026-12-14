@@ -12,9 +12,8 @@ import {
   FieldGroup,
   FieldLabel,
 } from "#components/ui/field"
-import { Switch } from "#components/ui/switch"
 
-import { FILTERS, INTERVALS, getFilter } from "../constants"
+import { FILTERS, INTERVALS, BACKGROUND_OPTIONS, getFilter } from "../constants"
 import type { CameraState } from "../hooks/use-camera"
 import type { Experience } from "../types"
 import { CameraPreview } from "./camera-preview"
@@ -49,7 +48,7 @@ export function ConfigureExperienceStep({
         <CameraPreview
           camera={camera}
           filter={getFilter(experience.filterId).css}
-          removeBackground={experience.removeBackground}
+          backgroundMode={experience.backgroundMode}
         />
 
         <FieldGroup>
@@ -106,19 +105,36 @@ export function ConfigureExperienceStep({
           </Field>
 
           <Field>
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <FieldLabel htmlFor="remove-background">
-                  Remove background
-                </FieldLabel>
+            <div className="flex flex-col gap-4">
+              <FieldLabel htmlFor="choose-background">
+                Choose a Background
+              </FieldLabel>
+              <div className="flex flex-wrap gap-2 justify-center">
+                {BACKGROUND_OPTIONS.map(option => {
+                  const selected = option.mode === experience.backgroundMode.mode
+                  return (
+                    <Button
+                      className="h-auto p-1.5 text-xs sm:text-sm flex flex-col justify-center gap-1"
+                      key={option.mode}
+                      type="button"
+                      variant={selected ? "default" : "outline"}
+                      hasRipple={true}
+                      aria-pressed={selected}
+                      onClick={() =>
+                        onChange({ ...experience, backgroundMode: option })
+                      }
+                    >
+                      {option.mode === "origin" ?
+                        <div className="w-32 aspect-4/3 rounded-sm bg-slate-200">
+                        </div>
+                        :
+                        <img src={option.imageUrl} alt={`${option.label} Image`} className="w-32 aspect-4/3 rounded-sm" />
+                      }
+                      {option.label}
+                    </Button>
+                  )
+                })}
               </div>
-              <Switch
-                id="remove-background"
-                checked={experience.removeBackground}
-                onCheckedChange={(checked) =>
-                  onChange({ ...experience, removeBackground: checked })
-                }
-              />
             </div>
           </Field>
         </FieldGroup>
