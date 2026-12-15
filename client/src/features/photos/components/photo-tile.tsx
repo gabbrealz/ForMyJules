@@ -38,7 +38,7 @@ export function PhotoTile({
       onClick={() => onOpen(photo)}
       className={cn(
         "relative block w-full cursor-pointer overflow-hidden bg-muted rounded-xs",
-        "hover:-translate-y-1.5 focus-visible:-translate-y-2 transition-transform",
+        "hover:-translate-y-1 focus-visible:-translate-y-1.5 transition-transform",
         "outline-none focus-visible:ring-2 focus-visible:ring-ring",
       )}
       style={{ aspectRatio: `${photo.w} / ${photo.h}` }}

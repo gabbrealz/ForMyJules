@@ -165,7 +165,7 @@ function ViewerBody({
     <>
       <DialogTitle className="sr-only">Photo</DialogTitle>
 
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 flex items-center gap-4 p-3 sm:p-4">
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 flex items-center gap-2 p-3 sm:p-4 sm:gap-4">
         <Button
           type="button"
           variant="ghost"
@@ -192,7 +192,7 @@ function ViewerBody({
         </Button>
       </div>
 
-      <div className="absolute top-0 right-0 z-10 flex items-center gap-4 p-3 sm:p-4">
+      <div className="absolute top-0 right-0 z-10 flex items-center gap-2 p-3 sm:p-4 sm:gap-4">
         <Button
           type="button"
           variant="ghost"

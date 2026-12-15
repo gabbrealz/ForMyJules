@@ -27,6 +27,10 @@ export type Photo = {
   canEdit: boolean
 }
 
+// --- Gallery ---------------------------------------------------------------
+
+export type GalleryMode = "viewing" | "editing"
+
 // --- Uploads ---------------------------------------------------------------
 
 /** Parameters to send to Cloudinary exactly as issued (they are part of the signature). */

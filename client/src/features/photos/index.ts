@@ -1,6 +1,7 @@
 export type {
   Photo,
   PhotoKind,
+  GalleryMode,
   SignedUploadParams,
   SignUploadResponse,
   StorageStatus,

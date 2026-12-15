@@ -38,8 +38,9 @@ export function UploadPhotosButton({
         hasRipple={true}
         disabled={uploading}
         onClick={() => inputRef.current?.click()}
+        className="px-4 rounded-full"
       >
-        {uploading ? <Spinner /> : <UploadIcon data-icon="inline-start" />}
+        {uploading ? <Spinner /> : <UploadIcon />}
         {uploading && progress
           ? `Uploading ${progress.done}/${progress.total}…`
           : "Upload Photos"}
