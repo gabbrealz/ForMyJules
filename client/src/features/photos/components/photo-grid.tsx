@@ -1,8 +1,8 @@
-import { useMemo } from "react"
+import { useMemo, type Dispatch, type SetStateAction } from "react"
 
 import { Skeleton } from "#components/ui/skeleton"
 import { useColumnCount } from "../hooks/use-column-count.ts"
-import type { Photo } from "../types.ts"
+import type { Photo, GalleryMode } from "../types.ts"
 import { distributeIntoColumns } from "../utils.ts"
 import { PhotoTile } from "./photo-tile.tsx"
 
@@ -12,19 +12,21 @@ const SKELETON_RATIOS = [1.25, 0.8, 1, 1.5, 0.75, 1.1]
 
 type Cell = { key: string; ratio: number; photo?: Photo }
 
-/**
- * Masonry wall of photo tiles. `skeletonRows` adds that many rows of placeholder
- * tiles after the photos (e.g. while the next page loads).
- */
+interface PhotoGridProps {
+  photos: Photo[]
+  skeletonRows?: number
+  onOpenPhoto: (photo: Photo) => void
+  galleryMode: GalleryMode
+  selectedState: [string[], Dispatch<SetStateAction<string[]>>]  
+}
+
 export function PhotoGrid({
   photos,
   skeletonRows = 0,
   onOpenPhoto,
-}: {
-  photos: Photo[]
-  skeletonRows?: number
-  onOpenPhoto: (photo: Photo) => void
-}) {
+  galleryMode,
+  selectedState,
+}: PhotoGridProps) {
   const [containerRef, columnCount] = useColumnCount()
 
   const columns = useMemo(() => {
@@ -48,7 +50,7 @@ export function PhotoGrid({
         <div key={index} className="flex min-w-0 flex-1 flex-col gap-4 sm:gap-5 md:gap-6 lg:gap-7 xl:gap-8">
           {column.map((cell) =>
             cell.photo ? (
-              <PhotoTile key={cell.key} photo={cell.photo} onOpen={onOpenPhoto} />
+              <PhotoTile key={cell.key} photo={cell.photo} onOpen={onOpenPhoto} galleryMode={galleryMode} selectedState={selectedState} />
             ) : (
               <Skeleton
                 key={cell.key}

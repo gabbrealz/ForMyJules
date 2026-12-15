@@ -1,9 +1,11 @@
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from "react"
 import { ImageOffIcon } from "lucide-react"
 import { cn } from "cn"
 
-import type { Photo } from "../types.ts"
+import type { Photo, GalleryMode } from "../types.ts"
 import { thumbhashToDataUrl } from "../utils.ts"
+
+import { Checkbox } from "#components/ui/checkbox" 
 
 type LoadState = "loading" | "loaded" | "failed"
 
@@ -14,18 +16,20 @@ function describe(photo: Photo): string {
   return `Photo taken on ${date.toLocaleDateString(undefined, { dateStyle: "long" })}`
 }
 
-export function PhotoTile({
-  photo,
-  onOpen,
-}: {
+interface PhotoTileProps {
   photo: Photo
   onOpen: (photo: Photo) => void
-}) {
+  galleryMode: GalleryMode
+  selectedState: [string[], Dispatch<SetStateAction<string[]>>]
+}
+
+export function PhotoTile({ photo, onOpen, galleryMode, selectedState }: PhotoTileProps) {
   const [state, setState] = useState<LoadState>("loading")
   const placeholder = useMemo(
     () => thumbhashToDataUrl(photo.thumbhash),
     [photo.thumbhash],
   )
+  const [selected, setSelected] = selectedState
 
   // A cached image can finish before React attaches onLoad, so check on mount.
   const imageRef = useCallback((image: HTMLImageElement | null) => {
@@ -43,6 +47,15 @@ export function PhotoTile({
       )}
       style={{ aspectRatio: `${photo.w} / ${photo.h}` }}
     >
+      { galleryMode === "editing" && state === "loaded" &&
+        <div onClick={(e) => e.stopPropagation()} className="absolute top-2 left-2 z-10">
+          <Checkbox
+            checked={selected.find(id => id === photo.id) !== undefined}
+            onCheckedChange={(checked) => setSelected(prev => checked ? [...prev, photo.id] : prev.filter(id => id !== photo.id))}
+            className="size-6 bg-white border-2"
+          />
+        </div>
+      }
       {placeholder && (
         <div
           aria-hidden="true"

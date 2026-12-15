@@ -1,10 +1,10 @@
-import { useState } from "react"
+import { useState, type Dispatch, type SetStateAction } from "react"
 import { ImageIcon } from "lucide-react"
 
 import { Button } from "#components/ui/button"
 import { useInfiniteScroll } from "../hooks/use-infinite-scroll.ts"
 import type { PhotoFeed } from "../hooks/use-photo-feed.ts"
-import type { Photo } from "../types.ts"
+import type { Photo, GalleryMode } from "../types.ts"
 import { PhotoGrid } from "./photo-grid.tsx"
 import { PhotoViewer } from "./photo-viewer.tsx"
 
@@ -31,10 +31,15 @@ function LoadError({
   )
 }
 
+interface PhotoGalleryProps {
+  feed: PhotoFeed
+  galleryMode: GalleryMode
+  selectedState: [string[], Dispatch<SetStateAction<string[]>>]
+}
+
 /** The gallery wall: loads pages from the API as the person scrolls. */
-export function PhotoGallery({ feed }: { feed: PhotoFeed }) {
-  const { photos, hasMore, isLoading, isFetchingMore, error, loadMore, remove } =
-    feed
+export function PhotoGallery({ feed, galleryMode, selectedState }: PhotoGalleryProps) {
+  const { photos, hasMore, isLoading, isFetchingMore, error, loadMore, remove } = feed
 
   // Looked up by id so a deleted photo closes the viewer on its own.
   const [openId, setOpenId] = useState<string | null>(null)
@@ -47,7 +52,7 @@ export function PhotoGallery({ feed }: { feed: PhotoFeed }) {
   })
 
   if (isLoading) {
-    return <PhotoGrid photos={[]} skeletonRows={3} onOpenPhoto={handleOpen} />
+    return <PhotoGrid photos={[]} skeletonRows={3} onOpenPhoto={handleOpen} galleryMode={galleryMode} selectedState={selectedState} />
   }
 
   if (error && photos.length === 0) {
@@ -81,6 +86,8 @@ export function PhotoGallery({ feed }: { feed: PhotoFeed }) {
         photos={photos}
         skeletonRows={isFetchingMore ? 1 : 0}
         onOpenPhoto={handleOpen}
+        galleryMode={galleryMode}
+        selectedState={selectedState}
       />
       {/* Triggers the next page when it nears the viewport. */}
       <div ref={sentinelRef} aria-hidden="true" className="h-px" />
