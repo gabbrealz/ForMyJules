@@ -78,7 +78,7 @@ export default function Photobooth() {
           <GroupPhotobooth onExit={() => setMode(null)} />
         </BoothSessionProvider>
       ) : (
-        <PhotoboothSteps />
+        <PhotoboothSteps setMode={setMode} />
       )}
     </PhotoboothModeContext.Provider>
   )
@@ -116,7 +116,7 @@ function GroupPhotobooth({ onExit }: { onExit: () => void }) {
   )
 }
 
-function PhotoboothSteps() {
+function PhotoboothSteps({ setMode }: { setMode: (v: PhotoboothMode | null) => void}) {
   const [step, setStep] = useState(1)
   const [layout, setLayout] = useState<PhotoLayout | null>(null)
   const [experience, setExperience] = useState<Experience>(DEFAULT_EXPERIENCE)
@@ -197,6 +197,7 @@ function PhotoboothSteps() {
               <ChooseLayoutStep
                 layoutId={layout?.id ?? null}
                 onSelect={handleSelectLayout}
+                onBack={() => setMode(null)}
                 onNext={next}
               />
             </StepperContent>

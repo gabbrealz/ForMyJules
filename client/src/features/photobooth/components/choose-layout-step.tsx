@@ -16,12 +16,14 @@ import { StepActions } from "./step-actions"
 type ChooseLayoutStepProps = {
   layoutId: string | null
   onSelect: (layout: PhotoLayout) => void
+  onBack: () => void
   onNext: () => void
 }
 
 export function ChooseLayoutStep({
   layoutId,
   onSelect,
+  onBack,
   onNext,
 }: ChooseLayoutStepProps) {
   return (
@@ -61,7 +63,7 @@ export function ChooseLayoutStep({
       </CardContent>
 
       <CardFooter>
-        <StepActions onNext={onNext} nextDisabled={!layoutId} />
+        <StepActions onBack={onBack} onNext={onNext} nextDisabled={!layoutId} />
       </CardFooter>
     </Card>
   )
