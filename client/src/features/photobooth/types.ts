@@ -6,9 +6,11 @@
 export type PhotoboothMode = "solo" | "with-others"
 
 export type PhotoBackgroundMode = {
-  mode: "origin" | "meowl"
+  id: string
+  mode: "origin" | "color" | "local" | "cloud"
   label: string
-  imageUrl: string
+  imageUrl?: string
+  color?: string
 }
 
 export type PhotoLayout = {

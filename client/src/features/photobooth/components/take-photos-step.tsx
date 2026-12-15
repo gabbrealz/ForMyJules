@@ -190,7 +190,18 @@ export function TakePhotosStep({
     context.scale(-1, 1)
 
     const bgImg = bgImageRef.current
-    if (experience.backgroundMode.imageUrl && bgImg?.complete && bgImg.naturalWidth) {
+    const bgColor = experience.backgroundMode.color
+    const bgImgUrl = experience.backgroundMode.imageUrl
+
+    if (bgColor) {
+      context.save()
+      context.setTransform(1, 0, 0, 1, 0, 0)
+      context.filter = "none"
+      context.fillStyle = bgColor
+      context.fillRect(0, 0, sw, sh)
+      context.restore()
+    }
+    else if (bgImgUrl && bgImg?.complete && bgImg.naturalWidth) {
       const scale = Math.max(sw / bgImg.naturalWidth, sh / bgImg.naturalHeight)
       const drawW = bgImg.naturalWidth * scale
       const drawH = bgImg.naturalHeight * scale
@@ -198,6 +209,7 @@ export function TakePhotosStep({
       const dy = (sh - drawH) / 2
       context.drawImage(bgImg, dx, dy, drawW, drawH)
     }
+
     context.drawImage(source, sx, sy, sw, sh, 0, 0, sw, sh)
 
     onCapture(canvas.toDataURL("image/png"))

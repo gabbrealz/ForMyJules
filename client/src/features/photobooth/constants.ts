@@ -35,8 +35,9 @@ export const INTERVALS: TimeInterval[] = [
 ]
 
 export const BACKGROUND_OPTIONS: PhotoBackgroundMode[] = [
-  { mode: "origin", label: "None", imageUrl: "" },
-  { mode: "meowl", label: "Meowl", imageUrl: "/images/photobooth/meowl.jpg" },
+  { id: "origin", mode: "origin", label: "None" },
+  { id: "color", mode: "color", label: "Color", color: "#000000" },
+  { id: "meowl", mode: "local", label: "Meowl", imageUrl: "/images/photobooth/meowl.jpg" },
 ]
 
 export const DEFAULT_EXPERIENCE: Experience = {
@@ -68,5 +69,3 @@ export const FRAME_COLORS = [
   { name: "Sky", value: "#bae6fd" },
   { name: "Lavender", value: "#ddd6fe" },
 ]
-
-export const DEFAULT_FRAME_COLOR = "#ffffff"

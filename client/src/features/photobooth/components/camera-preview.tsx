@@ -3,6 +3,7 @@ import {
   useRef,
   type ReactNode,
   type RefObject,
+  type CSSProperties,
 } from "react"
 import { cn } from "cn"
 import { RefreshCwIcon } from "lucide-react"
@@ -68,14 +69,18 @@ export function CameraPreview({
     }
   }, [captureRef, showCutout, ref, stream, error])
 
+  const backgroundStyle: CSSProperties =
+    backgroundMode.imageUrl
+      ? { backgroundImage: `url('${backgroundMode.imageUrl}')`, backgroundSize: "cover", filter }
+      : backgroundMode.mode === "color"
+        ? { backgroundColor: backgroundMode.color ?? "#ffffff", filter }
+        : { filter }
+
   return (
     <div
-      style={showCutout && backgroundMode.imageUrl
-        ? { backgroundImage: `url('${backgroundMode.imageUrl}')`, backgroundSize: "cover" }
-        : undefined
-      }
+      style={backgroundStyle}
       className={cn(
-        "relative aspect-4/3 w-full overflow-hidden rounded-xl border bg-black/90 shadow-lg",
+        "relative aspect-4/3 w-full overflow-hidden rounded-xl border shadow-lg",
         className,
       )}
     >
@@ -93,7 +98,6 @@ export function CameraPreview({
             autoPlay
             playsInline
             muted
-            style={{ filter }}
             className={cn(
               "size-full -scale-x-100 object-cover",
               showCutout && "opacity-0",

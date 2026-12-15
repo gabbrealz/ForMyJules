@@ -1,3 +1,5 @@
+import { useColorInput } from "#hooks/use-color-input"
+
 import { Button } from "#components/ui/button"
 import {
   Card,
@@ -34,6 +36,7 @@ export function ConfigureExperienceStep({
   onBack,
   onNext,
 }: ConfigureExperienceStepProps) {
+  const { color, setColor } = useColorInput()
 
   return (
     <Card className="@container">
@@ -109,26 +112,39 @@ export function ConfigureExperienceStep({
               <FieldLabel htmlFor="choose-background">
                 Choose a Background
               </FieldLabel>
-              <div className="flex flex-wrap gap-2 justify-center">
+              <div className="grid grid-cols-2 gap-2 place-items-center lg:grid-cols-3">
                 {BACKGROUND_OPTIONS.map(option => {
                   const selected = option.mode === experience.backgroundMode.mode
                   return (
                     <Button
-                      className="h-auto p-1.5 text-xs sm:text-sm flex flex-col justify-center gap-1"
+                      className="w-fit h-auto p-2.5 text-xs sm:text-sm flex flex-col justify-center gap-1"
                       key={option.mode}
                       type="button"
                       variant={selected ? "default" : "outline"}
                       hasRipple={true}
                       aria-pressed={selected}
                       onClick={() =>
-                        onChange({ ...experience, backgroundMode: option })
+                        option.mode !== "color"
+                          ? onChange({ ...experience, backgroundMode: option })
+                          : onChange({ ...experience, backgroundMode: { ...option, color } })
                       }
                     >
-                      {option.mode === "origin" ?
-                        <div className="w-32 aspect-4/3 rounded-sm bg-slate-200">
-                        </div>
+                      { option.mode === "origin" ?
+                        <div className="w-28 aspect-4/3 bg-slate-200" />
                         :
-                        <img src={option.imageUrl} alt={`${option.label} Image`} className="w-32 aspect-4/3 rounded-sm" />
+                        option.mode === "color" ?
+                        <input
+                          type="color"
+                          aria-label="Pick a background color"
+                          className="z-10 w-28 h-23"
+                          value={color}
+                          onChange={(e) => {
+                            setColor(e.target.value)
+                            onChange({ ...experience, backgroundMode: { ...option, color: e.target.value } })
+                          }}
+                        />
+                        :
+                        <img src={option.imageUrl} alt={`${option.label} Image`} className="w-28 aspect-4/3" />
                       }
                       {option.label}
                     </Button>

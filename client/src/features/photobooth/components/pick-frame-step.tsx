@@ -10,6 +10,8 @@ import {
   UploadIcon,
 } from "lucide-react"
 
+import { useColorInput } from "#hooks/use-color-input"
+
 import { Button } from "#components/ui/button"
 import {
   Card,
@@ -31,7 +33,6 @@ import { canManagePhotos, useRequiredUser } from "#features/auth"
 import { uploadPhoto } from "#features/photos"
 import { HttpError } from "#services/http-client"
 
-import { DEFAULT_FRAME_COLOR } from "../constants"
 import { FRAME_COLORS } from "../frame-colors"
 import { canvasToFile, loadPhotos, renderFrame } from "../render-frame"
 import type { PhotoLayout } from "../types"
@@ -76,18 +77,6 @@ function describeError(error: unknown): string {
     : "Upload failed. Please try again."
 }
 
-/**
- * Accepts "#rgb", "#rrggbb" and the same without the "#". Returns the lowercase
- * "#rrggbb" form that <input type="color"> and the canvas expect, or null.
- */
-function parseHex(value: string): string | null {
-  const match = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim())
-  if (!match) return null
-  let hex = match[1].toLowerCase()
-  if (hex.length === 3) hex = [...hex].map((char) => char + char).join("")
-  return `#${hex}`
-}
-
 async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text)
@@ -122,10 +111,8 @@ export function PickFrameStep({
   const copyTimerRef = useRef<number | undefined>(undefined)
 
   const [images, setImages] = useState<HTMLImageElement[]>([])
-  const [color, setColor] = useState(DEFAULT_FRAME_COLOR)
-  // What's typed in the hex box. It can be half-typed or invalid, so it is
-  // kept apart from `color`, which only ever holds a valid "#rrggbb".
-  const [hexInput, setHexInput] = useState(DEFAULT_FRAME_COLOR.toUpperCase())
+  const { color, hexInput, setHexInput, isHexInvalid, applyColor, handleHexChange } = useColorInput()
+
   const [copied, setCopied] = useState(false)
   const [status, setStatus] = useState<UploadStatus>("idle")
   const [error, setError] = useState<string | null>(null)
@@ -134,7 +121,6 @@ export function PickFrameStep({
   const isUploading = status === "uploading"
   const isDone = status === "done"
   const controlsLocked = isUploading || isDone
-  const isHexInvalid = parseHex(hexInput) === null
 
   // Decode the captured photos once; colour changes only redraw.
   useEffect(() => {
@@ -163,19 +149,6 @@ export function PickFrameStep({
   useEffect(() => () => abortRef.current?.abort(), [])
 
   useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
-
-  // For the swatches and the colour picker, which always give a valid colour.
-  const applyColor = (value: string) => {
-    setColor(value)
-    setHexInput(value.toUpperCase())
-  }
-
-  // Typing: apply the colour as soon as the text is a valid hex code.
-  const handleHexChange = (value: string) => {
-    setHexInput(value)
-    const parsed = parseHex(value)
-    if (parsed) setColor(parsed)
-  }
 
   const copyColor = async () => {
     if (!(await copyText(color.toUpperCase()))) return
