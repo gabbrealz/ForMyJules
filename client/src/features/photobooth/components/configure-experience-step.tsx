@@ -112,12 +112,12 @@ export function ConfigureExperienceStep({
               <FieldLabel htmlFor="choose-background">
                 Choose a Background
               </FieldLabel>
-              <div className="grid grid-cols-2 gap-2 place-items-center lg:grid-cols-3">
+              <div className="flex flex-wrap gap-2 lg:grid-cols-3">
                 {BACKGROUND_OPTIONS.map(option => {
                   const selected = option.mode === experience.backgroundMode.mode
                   return (
                     <Button
-                      className="w-fit h-auto p-2.5 text-xs sm:text-sm flex flex-col justify-center gap-1"
+                      className="w-fit h-auto p-1.25 text-xs sm:text-sm flex flex-col justify-center gap-1"
                       key={option.mode}
                       type="button"
                       variant={selected ? "default" : "outline"}
@@ -130,13 +130,13 @@ export function ConfigureExperienceStep({
                       }
                     >
                       { option.mode === "origin" ?
-                        <div className="w-28 aspect-4/3 bg-slate-200" />
+                        <div className="w-28 aspect-4/3 bg-slate-200 rounded-sm" />
                         :
                         option.mode === "color" ?
                         <input
                           type="color"
                           aria-label="Pick a background color"
-                          className="z-10 w-28 h-23"
+                          className="z-1 w-28 h-21"
                           value={color}
                           onChange={(e) => {
                             setColor(e.target.value)
@@ -144,7 +144,7 @@ export function ConfigureExperienceStep({
                           }}
                         />
                         :
-                        <img src={option.imageUrl} alt={`${option.label} Image`} className="w-28 aspect-4/3" />
+                        <img src={option.imageUrl} alt={`${option.label} Image`} className="w-28 aspect-4/3 rounded-sm" />
                       }
                       {option.label}
                     </Button>

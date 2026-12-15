@@ -196,7 +196,6 @@ export function TakePhotosStep({
     if (bgColor) {
       context.save()
       context.setTransform(1, 0, 0, 1, 0, 0)
-      context.filter = "none"
       context.fillStyle = bgColor
       context.fillRect(0, 0, sw, sh)
       context.restore()
