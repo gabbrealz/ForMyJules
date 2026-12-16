@@ -73,8 +73,8 @@ export function CameraPreview({
     backgroundMode.imageUrl
       ? { backgroundImage: `url('${backgroundMode.imageUrl}')`, backgroundSize: "cover", filter }
       : backgroundMode.mode === "color"
-        ? { backgroundColor: backgroundMode.color ?? "#ffffff", filter }
-        : { filter }
+        ? { backgroundColor: backgroundMode.color ?? "#000000", filter }
+        : { backgroundColor: "#000000", filter }
 
   return (
     <div

@@ -42,7 +42,7 @@ export function GalleryToolbar({
         role="toolbar"
         aria-label="Gallery actions"
         className={cn(
-          "z-10 sticky top-16 md:top-2 ml-auto mb-6 w-fit px-6 py-2 flex items-center justify-center gap-2 rounded-full shadow-sm bg-muted",
+          "z-10 sticky top-16 md:top-2 ml-auto mb-6 w-fit p-2 flex items-center justify-center gap-2 rounded-full shadow-md bg-muted",
           scrolled ? "" : "sm:justify-end"
         )}
       >
