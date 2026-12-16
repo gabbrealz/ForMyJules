@@ -136,7 +136,7 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
     void (async () => {
       try {
         const file = await canvasToFile(canvas, `photobooth-${Date.now()}.png`)
-        await uploadPhoto(file, { kind: "photobooth", signal: controller.signal })
+        await uploadPhoto(file, { kind: "photobooth", signal: controller.signal, compress: false })
         actions.finishSave()
       } catch (err) {
         if (controller.signal.aborted) return

@@ -171,7 +171,7 @@ export function PickFrameStep({
 
     try {
       const file = await canvasToFile(canvas, `photobooth-${Date.now()}.png`)
-      await uploadPhoto(file, { kind: "photobooth", signal: controller.signal })
+      await uploadPhoto(file, { kind: "photobooth", signal: controller.signal, compress: false })
       setStatus("done")
     } catch (err) {
       if (controller.signal.aborted) return
