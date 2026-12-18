@@ -80,7 +80,7 @@ export function UploadPhotosButton({
               : "Upload Photos"}
           </Button>
         }/>
-        <DialogContent showCloseButton={false} className="max-w-180!">
+        <DialogContent showCloseButton={false} className="w-[calc(100%-2rem)] max-w-180!">
           <form onSubmit={
             (e) => {
               e.preventDefault()
@@ -96,78 +96,83 @@ export function UploadPhotosButton({
               </div>
             </DialogHeader>
             <div className="py-4 flex flex-col gap-2">
-              { stagedFiles.map((stagedFile, i) => (
-                <Item key={stagedFile.file.name} className="p-2">
-                  <ItemMedia>
-                    <img
-                      tabIndex={1}
-                      src={previews[i]}
-                      alt={`Uploaded file: ${stagedFile.file.name}`}
-                      className="cursor-pointer size-18 rounded-sm"
-                      onClick={() => setOpenImageUrl(previews[i])}
-                    />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>{stagedFile.file.name}</ItemTitle>
-                    <ItemDescription>
-                      {bytesToMb(stagedFile.file.size)} MB
-                    </ItemDescription>
-                    <ul>
-                      { stagedFile.problems.map((p, i) => {
-                        if (p.code === "file_size_high_warning" && stagedFile.compress) return
+              { stagedFiles.map((stagedFile, i) => {
+                  const { compress } = stagedFile
+                  const { name: fileName, type: fileType, size: fileSize } = stagedFile.file
+                  const allowImagePreview = fileType.startsWith("image/")
 
-                        let label = ""
-                        if (p.code === "file_size_high_warning")
-                          label = `File is larger than the safe threshold (${bytesToMb(SAFE_IMAGE_SIZE)} MB)`
-                        else if (p.code === "max_file_size_problem")
-                          label = `File is larger than the max limit (${bytesToMb(MAX_IMAGE_SIZE)} MB)`
-                        else if (p.code === "forbidden_file_type")
-                          label = "File extension is not allowed"
-                        else
-                          label = "File has a problem"
-                        
-                        return (
-                          <li
-                            key={i}
-                            className={cn(
-                              p.severity === "warning_1"
-                              ? "text-orange-400"
-                              : p.severity === "warning_2"
-                              ? "text-amber-600"
-                              : p.severity === "critical"
-                              ? "text-red-500"
-                              : "text-red-500"
-                            )}
-                          >
-                            {label}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </ItemContent>
-                  <ItemActions>
-                    <span className="flex items-center gap-1">
-                      <Label htmlFor="compress-switch" className="text-xs text-muted-foreground">
-                        Compress
-                      </Label>
-                      <Switch
-                        id="compress-switch"
-                        checked={stagedFile.compress}
-                        onCheckedChange={() => compressStagedFile(stagedFile.file.name, !stagedFile.compress)}
-                      />
-                    </span>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      className="rounded-full"
-                      aria-label="Remove"
-                      onClick={() => removeStagedFile(stagedFile.file.name)}
-                    >
-                      <TrashIcon />
-                    </Button>
-                  </ItemActions>
-                </Item>
-              ))}
+                  return (
+                    <Item key={fileName} className="p-2">
+                      <ItemMedia>
+                        <img
+                          tabIndex={0}
+                          src={previews[i]}
+                          alt={`Uploaded file: ${fileName}`}
+                          className={cn("size-18 object-cover rounded-sm", allowImagePreview ? "cursor-pointer" : "")}
+                          onClick={allowImagePreview ? () => setOpenImageUrl(previews[i]) : undefined}
+                        />
+                      </ItemMedia>
+                      <ItemContent>
+                        <ItemTitle>{fileName}</ItemTitle>
+                        <ItemDescription>
+                          {bytesToMb(fileSize)} MB
+                        </ItemDescription>
+                        <ul>
+                          { stagedFile.problems.map((p, i) => {
+                            if (p.code === "file_size_high_warning" && compress) return
+
+                            let label = ""
+                            if (p.code === "file_size_high_warning")
+                              label = `File is larger than the safe threshold (${bytesToMb(SAFE_IMAGE_SIZE)} MB)`
+                            else if (p.code === "max_file_size_problem")
+                              label = `File is larger than the max limit (${bytesToMb(MAX_IMAGE_SIZE)} MB)`
+                            else if (p.code === "forbidden_file_type")
+                              label = "File extension is not allowed"
+                            else
+                              label = "File has a problem"
+                            
+                            return (
+                              <li
+                                key={i}
+                                className={cn(
+                                  p.severity === "warning_1"
+                                  ? "text-orange-400"
+                                  : p.severity === "warning_2"
+                                  ? "text-amber-600"
+                                  : p.severity === "critical"
+                                  ? "text-red-500"
+                                  : "text-red-500"
+                                )}
+                              >
+                                {label}
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      </ItemContent>
+                      <ItemActions className="ml-auto gap-4 justify-center">
+                        <span className="flex items-center gap-2">
+                          <Label htmlFor="compress-switch" className="text-xs text-muted-foreground">
+                            Compress
+                          </Label>
+                          <Switch
+                            id="compress-switch"
+                            checked={compress}
+                            onCheckedChange={() => compressStagedFile(fileName, !compress)}
+                          />
+                        </span>
+                        <Button
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label="Remove"
+                          onClick={() => removeStagedFile(fileName)}
+                        >
+                          <TrashIcon />
+                        </Button>
+                      </ItemActions>
+                    </Item>
+                  )
+              })}
               { stagedFiles.length === 0 &&
                 <div className="flex justify-center">
                   No files have been staged for uploading.
