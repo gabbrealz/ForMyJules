@@ -42,8 +42,8 @@ export function GalleryToolbar({
         role="toolbar"
         aria-label="Gallery actions"
         className={cn(
-          "z-10 sticky top-16 md:top-2 ml-auto mb-6 w-fit p-2 flex items-center justify-center gap-2 rounded-full shadow-md bg-muted",
-          scrolled ? "" : "sm:justify-end"
+          "z-10 sticky top-16 mx-auto mb-6 w-fit p-2 flex items-center justify-center gap-2 rounded-full shadow-md bg-muted",
+          "md:top-2 md:ml-auto md:mr-0"
         )}
       >
         <SwitchGalleryModeButton galleryMode={galleryMode} setGalleryMode={setGalleryMode} />
