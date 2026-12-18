@@ -3,6 +3,7 @@ import exifr from "exifr"
 import { photosApi } from "./photos-api.ts"
 import { uploadsApi } from "./uploads-api.ts"
 import type { Photo, PhotoKind, SignedUploadParams } from "../types.ts"
+import { SERVER_ACCEPTED_TYPES } from "../constants.ts"
 
 export type UploadPhotoOptions = {
   /**
@@ -18,12 +19,6 @@ export type UploadPhotoOptions = {
 
 const MAX_FULL_EDGE = 2048
 const MAX_THUMB_EDGE = 600
-const SERVER_ACCEPTED_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-]
 
 // Resize so the longest edge is at most maxEdge, then encode as WebP.
 async function encode(
@@ -137,8 +132,7 @@ export async function uploadPhoto(
     }
 
     const { thumbhash, hasAlpha } = sample(bitmap)
-    const takenAt =
-      validDate(exif?.DateTimeOriginal) ?? new Date(file.lastModified)
+    const takenAt = validDate(exif?.DateTimeOriginal) ?? new Date(file.lastModified)
 
     // 2. Ask the server for signed Cloudinary params (and the photo id).
     const { id, cloudName, apiKey, uploads } = await uploadsApi.sign({ signal })

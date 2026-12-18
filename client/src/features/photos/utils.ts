@@ -1,5 +1,6 @@
 import { thumbHashToDataURL } from "thumbhash"
 import type { Photo } from "./types.ts"
+import { roundToTwo } from "#utils/math"
 
 /**
  * Photos requested per page. The API accepts 1 to 100 (default 40), so 60 stays
@@ -80,3 +81,7 @@ export function thumbhashToDataUrl(thumbhash: string): string | undefined {
     return undefined
   }
 }
+
+/** Helper functions for converting bytes to MB, and vice versa */
+export function bytesToMb(n: number) { return roundToTwo(n / (1024 * 1024)) }
+export function mbToBytes(n: number) { return roundToTwo(n * 1024 * 1024) }

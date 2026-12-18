@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useMemo, useState, type SubmitEvent } from "react"
 import { toast } from "#components/ui/toast"
 import { HttpError } from "#services/http-client"
 import { uploadPhoto } from "../services/upload-photo.ts"
 import type { Photo } from "../types.ts"
+import { SERVER_ACCEPTED_TYPES, MAX_IMAGE_SIZE, SAFE_IMAGE_SIZE } from "../constants.ts"
 
 /** How many photos are encoded and sent to Cloudinary at the same time. */
 const UPLOAD_CONCURRENCY = 3
@@ -14,6 +15,19 @@ export type UploadProgress = {
 }
 
 type Failure = { name: string; message: string }
+
+type FileUploadProblem = {
+  code: "max_file_size_problem" | "file_size_high_warning" | "forbidden_file_type"
+  severity: "warning_1" | "warning_2" | "critical"
+  forceCompression: boolean
+  allow: boolean
+}
+
+type StagedFile = {
+  file: File
+  problems: FileUploadProblem[]
+  compress?: boolean
+}
 
 // `fatal` means every remaining photo would fail the same way, so the batch stops.
 function explain(error: unknown): { message: string; fatal: boolean } {
@@ -102,15 +116,70 @@ export function useUploadPhotos({
   const busyRef = useRef(false)
   const onUploadedRef = useRef(onUploaded)
 
+  const [stagedFiles, setStagedFiles] = useState<StagedFile[]>([])
+
+  const previews = useMemo(() => stagedFiles.map(sf => URL.createObjectURL(sf.file)), [stagedFiles])
+  useEffect(() => () => previews.forEach(u => URL.revokeObjectURL(u)), [previews])
+
+  const addToStagedFiles = (list: File[]) => {
+    const newStagedFiles: StagedFile[] = []
+
+    for (const f of list) {
+      const stagedFile: StagedFile = { file: f, problems: [] }
+
+      if (f.size > MAX_IMAGE_SIZE) {
+        stagedFile.problems.push({
+          code: "max_file_size_problem",
+          severity: "warning_2",
+          forceCompression: true,
+          allow: true,
+        })
+      }
+      else if (f.size > SAFE_IMAGE_SIZE) {
+        stagedFile.problems.push({
+          code: "file_size_high_warning",
+          severity: "warning_1",
+          forceCompression: false,
+          allow: true,
+        })
+      }
+
+      if (SERVER_ACCEPTED_TYPES.find(type => type === f.type) === undefined) {
+        stagedFile.problems.push({
+          code: "forbidden_file_type",
+          severity: "critical",
+          forceCompression: false,
+          allow: false,
+        })
+      }
+
+      newStagedFiles.push(stagedFile)
+    }
+
+    const newFileNames = new Set(list.map(file => file.name))
+    setStagedFiles(prev => [...prev.filter(staged => !newFileNames.has(staged.file.name)), ...newStagedFiles])
+  }
+
+  const removeStagedFile = (fileName: string) => {
+    setStagedFiles(prev => prev.filter(sf => sf.file.name !== fileName))
+  }
+
+  const compressStagedFile = (fileName: string, compress: boolean) => {
+    const stagedFile = stagedFiles.find(sf => sf.file.name === fileName)
+    if (stagedFile && stagedFile.problems.find(p => p.forceCompression) === undefined) {
+      setStagedFiles(prev => prev.map(sf => sf.file.name === fileName ? { ...sf, compress } : sf))
+    }
+  }
+
   useEffect(() => {
     onUploadedRef.current = onUploaded
   }, [onUploaded])
 
-  const upload = useCallback(async (files: File[]) => {
-    if (files.length === 0 || busyRef.current) return
+  const upload = useCallback(async () => {
+    if (stagedFiles.length === 0 || busyRef.current) return
     busyRef.current = true
 
-    const total = files.length
+    const total = stagedFiles.length
     const uploaded: Photo[] = []
     const failures: Failure[] = []
     const stop = { reason: null as string | null }
@@ -120,11 +189,17 @@ export function useUploadPhotos({
 
     async function worker() {
       while (stop.reason === null && next < total) {
-        const file = files[next++]
-        if (!file) break
+        const stagedFile = stagedFiles[next++]
+        if (!stagedFile) break
+        const { file, compress } = stagedFile
+
         try {
-          uploaded.push(await uploadPhoto(file))
-        } catch (error) {
+          uploaded.push(await uploadPhoto(
+            file,
+            { compress: stagedFile.problems.find(p => p.forceCompression) !== undefined || compress }
+          ))
+        }
+        catch (error) {
           const { message, fatal } = explain(error)
           if (fatal) stop.reason ??= message
           else failures.push({ name: file.name, message })
@@ -143,9 +218,27 @@ export function useUploadPhotos({
       setProgress(null)
     }
 
+    setStagedFiles(prev => prev.filter(sf => failures.find(f => f.name === sf.file.name) !== undefined))
+
     reportResult(total, uploaded.length, failures, stop.reason)
     if (uploaded.length > 0) onUploadedRef.current?.(uploaded)
-  }, [])
+  }, [stagedFiles])
 
-  return { upload, progress, uploading: progress !== null }
+  const submitUpload = async (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    upload()
+  }
+
+  return {
+    stagedFiles,
+    addToStagedFiles,
+    removeStagedFile,
+    compressStagedFile,
+    submitUpload,
+
+    previews,
+    upload,
+    progress,
+    uploading: progress !== null
+  }
 }
