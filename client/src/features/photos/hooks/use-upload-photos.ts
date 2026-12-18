@@ -134,6 +134,7 @@ export function useUploadPhotos({
           forceCompression: true,
           allow: true,
         })
+        stagedFile.compress = true
       }
       else if (f.size > SAFE_IMAGE_SIZE) {
         stagedFile.problems.push({
