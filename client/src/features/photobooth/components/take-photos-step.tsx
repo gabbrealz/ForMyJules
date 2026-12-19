@@ -25,7 +25,9 @@ import {
   DialogTitle,
 } from "#components/ui/dialog"
 
+import { drawBackdrop } from "../background/backdrop"
 import { PHOTO_ASPECT, getFilter, getIntervalSeconds } from "../constants"
+import { useBackdrop } from "../hooks/use-backdrop"
 import type { CameraState } from "../hooks/use-camera"
 import type { Experience, PhotoLayout } from "../types"
 import { CameraPreview } from "./camera-preview"
@@ -144,7 +146,8 @@ export function TakePhotosStep({
   const [isOpen, setIsOpen] = useState(false)
   const [isRunning, setIsRunning] = useState(false)
 
-  const bgImageRef = useRef<HTMLImageElement | null>(null)
+  // What goes behind the cutout in the photo (null with no background chosen).
+  const { backdrop } = useBackdrop(experience.backgroundMode)
 
   const intervalSeconds = getIntervalSeconds(experience.intervalId)
   const [countdown, setCountdown] = useState(intervalSeconds)
@@ -186,49 +189,19 @@ export function TakePhotosStep({
     if (!context) return false
 
     context.filter = filter
+
+    // The backdrop first, and not mirrored: in the preview only the camera is mirrored, so a
+    // background image must keep its orientation in the photo too.
+    drawBackdrop(context, backdrop, 0, 0, sw, sh)
+
     context.translate(sw, 0)
     context.scale(-1, 1)
-
-    const bgImg = bgImageRef.current
-    const bgColor = experience.backgroundMode.color
-    const bgImgUrl = experience.backgroundMode.imageUrl
-
-    if (bgColor) {
-      context.save()
-      context.setTransform(1, 0, 0, 1, 0, 0)
-      context.fillStyle = bgColor
-      context.fillRect(0, 0, sw, sh)
-      context.restore()
-    }
-    else if (bgImgUrl && bgImg?.complete && bgImg.naturalWidth) {
-      const scale = Math.max(sw / bgImg.naturalWidth, sh / bgImg.naturalHeight)
-      const drawW = bgImg.naturalWidth * scale
-      const drawH = bgImg.naturalHeight * scale
-      const dx = (sw - drawW) / 2
-      const dy = (sh - drawH) / 2
-      context.drawImage(bgImg, dx, dy, drawW, drawH)
-    }
-
     context.drawImage(source, sx, sy, sw, sh, 0, 0, sw, sh)
 
     onCapture(canvas.toDataURL("image/png"))
     setFlashId((id) => id + 1) // the only place a flash is triggered
     return true
-  }, [filter, onCapture])
-
-  useEffect(() => {
-    const url = experience.backgroundMode.imageUrl;
-    if (!url) {
-      bgImageRef.current = null
-      return
-    }
-    const img = new Image()
-    img.crossOrigin = "anonymous"
-    img.onload = () => {
-      bgImageRef.current = img
-    }
-    img.src = url
-  }, [experience.backgroundMode.imageUrl])
+  }, [filter, backdrop, onCapture])
 
   // One tick per second; the photo is taken when the countdown reaches zero.
   // `taken` is a dependency so the timer re-arms after each capture.

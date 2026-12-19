@@ -71,7 +71,7 @@ export function CameraPreview({
 
   const backgroundStyle: CSSProperties =
     backgroundMode.imageUrl
-      ? { backgroundImage: `url('${backgroundMode.imageUrl}')`, backgroundSize: "cover", filter }
+      ? { backgroundImage: `url(${JSON.stringify(backgroundMode.imageUrl)})`, backgroundSize: "cover", filter }
       : backgroundMode.mode === "color"
         ? { backgroundColor: backgroundMode.color ?? "#000000", filter }
         : { backgroundColor: "#000000", filter }
@@ -107,7 +107,6 @@ export function CameraPreview({
             <canvas
               ref={cutoutRef}
               aria-hidden
-              style={{ filter }}
               className={cn(
                 "absolute inset-0 size-full -scale-x-100 object-cover",
                 !showCutout && "opacity-0",

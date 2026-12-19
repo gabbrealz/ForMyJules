@@ -114,11 +114,11 @@ export function ConfigureExperienceStep({
               </FieldLabel>
               <div className="flex flex-wrap gap-2 lg:grid-cols-3">
                 {BACKGROUND_OPTIONS.map(option => {
-                  const selected = option.mode === experience.backgroundMode.mode
+                  const selected = option.id === experience.backgroundMode.id
                   return (
                     <Button
                       className="w-fit h-auto p-1.25 text-xs sm:text-sm flex flex-col justify-center gap-1"
-                      key={option.mode}
+                      key={option.id}
                       type="button"
                       variant={selected ? "default" : "outline"}
                       hasRipple={true}
