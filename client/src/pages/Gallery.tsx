@@ -14,6 +14,7 @@ export default function Gallery() {
 
   const user = useRequiredUser()
   const feed = usePhotoFeed()
+  const { remove } = feed
 
   useEffect(() => {
     if (galleryMode === "viewing") setSelected([])
@@ -24,10 +25,17 @@ export default function Gallery() {
       <GalleryToolbar
         galleryMode={galleryMode}
         setGalleryMode={setGalleryMode}
+        selectedState={selectedState}
+        onDelete={(photoIds: string[]) => Promise.resolve(photoIds.forEach(photoId => remove(photoId)))}
         canUpload={canManagePhotos(user)}
         onUploaded={feed.prepend}
       />
-      <PhotoGallery feed={feed} galleryMode={galleryMode} selectedState={selectedState} />
+      <PhotoGallery
+        feed={feed}
+        galleryMode={galleryMode}
+        selectedState={selectedState}
+        onDelete={(photoId: string) => remove(photoId)}
+      />
     </PageShell>
   )
 }

@@ -34,12 +34,13 @@ function LoadError({
 interface PhotoGalleryProps {
   feed: PhotoFeed
   galleryMode: GalleryMode
+  onDelete: (photoId: string) => Promise<void>
   selectedState: [string[], Dispatch<SetStateAction<string[]>>]
 }
 
 /** The gallery wall: loads pages from the API as the person scrolls. */
-export function PhotoGallery({ feed, galleryMode, selectedState }: PhotoGalleryProps) {
-  const { photos, hasMore, isLoading, isFetchingMore, error, loadMore, remove } = feed
+export function PhotoGallery({ feed, galleryMode, onDelete, selectedState }: PhotoGalleryProps) {
+  const { photos, hasMore, isLoading, isFetchingMore, error, loadMore } = feed
 
   // Looked up by id so a deleted photo closes the viewer on its own.
   const [openId, setOpenId] = useState<string | null>(null)
@@ -103,7 +104,7 @@ export function PhotoGallery({ feed, galleryMode, selectedState }: PhotoGalleryP
       <PhotoViewer
         photo={openPhoto}
         onClose={() => setOpenId(null)}
-        onDelete={(photo) => remove(photo.id)}
+        onDelete={onDelete}
       />
     </>
   )
