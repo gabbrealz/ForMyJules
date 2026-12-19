@@ -6,7 +6,7 @@ import {
   BOOTH_LAYOUT_IDS,
   BOOTH_MAX_SDP_CHARS,
   BOOTH_MAX_SHOTS,
-  BOOTH_MAX_MEMBERS
+  BOOTH_MAX_MEMBERS,
 } from '../sockets/photobooth.constants';
 
 // Message ids are socket connection ids: positive integers.
@@ -19,6 +19,25 @@ const hexColor = z
   .regex(/^#[0-9a-f]{6}$/i, 'Invalid colour')
   .transform((value) => value.toLowerCase());
 
+// The backdrop behind everyone's cutout. The leader's choice is shown on every screen, and an
+// image address ends up in each client's canvas and CSS, so it is checked closely: a bundled
+// image of the app ('local') or an https address ('cloud'), and never a character that could close
+// a CSS url(...) or smuggle in other styles.
+const backdropText = z.string().min(1).max(64);
+const localImageUrl = z.string().regex(/^\/images\/photobooth\/[A-Za-z0-9._-]{1,100}$/, 'Invalid image');
+const cloudImageUrl = z
+  .string()
+  .max(2048)
+  .regex(/^https:\/\/[^\s'"()\\<>]+$/, 'Invalid image');
+
+// Unknown keys are stripped, so an 'origin' choice can't carry a colour or an image along.
+const backgroundModeSchema = z.discriminatedUnion('mode', [
+  z.object({ mode: z.literal('origin'), id: backdropText, label: backdropText }),
+  z.object({ mode: z.literal('color'), id: backdropText, label: backdropText, color: hexColor }),
+  z.object({ mode: z.literal('local'), id: backdropText, label: backdropText, imageUrl: localImageUrl }),
+  z.object({ mode: z.literal('cloud'), id: backdropText, label: backdropText, imageUrl: cloudImageUrl }),
+]);
+
 // Every field is optional; at least one must be present. Unknown keys are stripped.
 const configPatchSchema = z
   .object({
@@ -26,7 +45,7 @@ const configPatchSchema = z
     scene: z.enum(['one-scene', 'separate-cells']).optional(),
     layerOrder: z.array(memberId).max(BOOTH_MAX_MEMBERS).optional(),
     intervalId: z.enum(BOOTH_INTERVAL_IDS).optional(),
-    removeBackground: z.boolean().optional(),
+    backgroundMode: backgroundModeSchema.optional(),
     filterId: z.enum(BOOTH_FILTER_IDS).optional(),
     frameColor: hexColor.optional(),
   })

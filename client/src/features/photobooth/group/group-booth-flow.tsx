@@ -15,6 +15,7 @@ import {
   StepperTrigger,
 } from "#components/ui/stepper"
 
+import { BACKGROUND_OPTIONS } from "../constants.ts"
 import { CameraPreview } from "../components/camera-preview"
 import { useCamera } from "../hooks/use-camera"
 import type { PackSource } from "../rtc/alpha-pack"
@@ -61,12 +62,12 @@ export function GroupBoothFlow({ onExit }: { onExit: () => void }) {
   // otherwise the plain video. <CameraPreview> below fills it. The stage previews from it, photos
   // are taken from it, and the packer below sends it to the others.
   const localSourceRef = useRef<PackSource | null>(null)
-  const removeBackground = state?.config.removeBackground ?? false
+  const backgroundMode = state?.config.backgroundMode ?? BACKGROUND_OPTIONS[0]
+  const removeBackground = backgroundMode.mode !== "origin"
   // Pictures are scaled by their short side, so faces are the same size on a portrait phone and a
   // landscape webcam (see drawFit). In one shared scene a narrow picture also stands on its side
   // of it (sceneAnchor); in separate cells it stays in the middle of its slice.
-  const anchor =
-    state?.config.scene === "one-scene" ? sceneAnchor(state.members, me) : 0.5
+  const anchor = state?.config.scene === "one-scene" ? sceneAnchor(state.members, me) : 0.5
 
   // What the others get to see of this camera. A cutout can't travel as transparency, so with the
   // background removed it is packed into colour-plus-matte video (see rtc/alpha-pack.ts).
@@ -103,7 +104,7 @@ export function GroupBoothFlow({ onExit }: { onExit: () => void }) {
         <CameraPreview
           camera={camera}
           captureRef={localSourceRef}
-          removeBackground={removeBackground}
+          backgroundMode={backgroundMode}
           className="pointer-events-none fixed bottom-0 left-0 -z-10 w-24 opacity-0"
         />
       )}

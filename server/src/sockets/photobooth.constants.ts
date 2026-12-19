@@ -47,7 +47,9 @@ export const BOOTH_INTERVAL_MS: Record<BoothIntervalId, number> = {
   nine: 10_000,
 };
 
-export const BOOTH_DEFAULT_FRAME_COLOR = '#ffffff';
+export const BOOTH_DEFAULT_FRAME_COLOR = '#000000';
+
+export const BOOTH_BACKGROUND_MODES = ['origin', 'color', 'local', 'cloud'] as const;
 
 // --- Countdown -----------------------------------------------------------------------------
 

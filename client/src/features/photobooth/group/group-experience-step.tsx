@@ -1,4 +1,4 @@
-import type { RefObject } from "react"
+import { type RefObject } from "react"
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react"
 
 import { Button } from "#components/ui/button"
@@ -11,10 +11,10 @@ import {
   CardTitle,
 } from "#components/ui/card"
 import { Field, FieldGroup, FieldLabel } from "#components/ui/field"
-import { Switch } from "#components/ui/switch"
 
+import { useColorInput } from "#hooks/use-color-input"
 import { StepActions } from "../components/step-actions"
-import { FILTERS, INTERVALS } from "../constants"
+import { FILTERS, INTERVALS, BACKGROUND_OPTIONS } from "../constants"
 import type { CameraState } from "../hooks/use-camera"
 import type { PackSource } from "../rtc/alpha-pack"
 import type { RemotePreview } from "../rtc/use-peer-mesh"
@@ -54,6 +54,8 @@ export function GroupExperienceStep({
   localSourceRef: RefObject<PackSource | null>
 }) {
   const { state, me, isLeader, denied, actions } = useBoothSessionContext()
+  // A hook, so it stays above the early return.
+  const { color, setColor } = useColorInput()
   if (!state) return null
 
   const { config } = state
@@ -251,19 +253,54 @@ export function GroupExperienceStep({
             </Field>
 
             <Field>
-              <div className="flex items-start justify-between gap-4">
-                <FieldLabel htmlFor="group-remove-background">
-                  Remove background
+              <div className="flex flex-col gap-4">
+                <FieldLabel htmlFor="choose-background">
+                  Choose a Background
                 </FieldLabel>
-                {/* Always on in a shared scene: people are cut out to be layered together. */}
-                <Switch
-                  id="group-remove-background"
-                  checked={config.removeBackground}
-                  disabled={!isLeader || together}
-                  onCheckedChange={(checked) =>
-                    actions.setConfig({ removeBackground: checked })
-                  }
-                />
+                <div className="flex flex-wrap gap-2 lg:grid-cols-3">
+                  {BACKGROUND_OPTIONS.map(option => {
+                    const selected = option.id === config.backgroundMode.id
+                    // Together needs the people cut out, so there is no "no background" there.
+                    const unavailable = together && option.mode === "origin"
+                    return (
+                      <Button
+                        className="w-fit h-auto p-1.25 text-xs sm:text-sm flex flex-col justify-center gap-1"
+                        key={option.id}
+                        type="button"
+                        variant={selected ? "default" : "outline"}
+                        hasRipple={true}
+                        aria-pressed={selected}
+                        disabled={!isLeader || unavailable}
+                        onClick={() =>
+                          option.mode !== "color"
+                            ? actions.setConfig({ backgroundMode: option })
+                            : actions.setConfig({ backgroundMode: { ...option, color } })
+                        }
+                      >
+                        { option.mode === "origin" ?
+                          <div className="w-28 aspect-4/3 bg-slate-200 rounded-sm" />
+                          :
+                          option.mode === "color" ?
+                          <input
+                            type="color"
+                            aria-label="Pick a background color"
+                            className="z-1 w-28 h-21"
+                            // Everyone sees the leader's colour once it is the one chosen.
+                            value={selected ? (config.backgroundMode.color ?? color) : color}
+                            disabled={!isLeader}
+                            onChange={(e) => {
+                              setColor(e.target.value)
+                              actions.setConfig({ backgroundMode: { ...option, color: e.target.value } })
+                            }}
+                          />
+                          :
+                          <img src={option.imageUrl} alt={`${option.label} Image`} className="w-28 aspect-4/3 rounded-sm" />
+                        }
+                        {option.label}
+                      </Button>
+                    )
+                  })}
+                </div>
               </div>
             </Field>
           </FieldGroup>

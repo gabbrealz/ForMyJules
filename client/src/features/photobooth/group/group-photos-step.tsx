@@ -33,6 +33,7 @@ import type { CameraState } from "../hooks/use-camera"
 import type { PackSource } from "../rtc/alpha-pack"
 import type { RemotePreview } from "../rtc/use-peer-mesh"
 import { useBoothSessionContext } from "../session/booth-session-context"
+import { useBackdrop } from "../hooks/use-backdrop"
 import { useGroupFrameImages } from "../hooks/use-group-frame-images"
 import { encodeStill, snapshotStill } from "./capture-still"
 import { describeDenied } from "./denied-message"
@@ -93,6 +94,8 @@ export function GroupPhotosStep({
   const rosterIds = round?.roster ?? (state?.members.filter((member) => member.status === "active").map((member) => member.id) ?? [])
   const layerOrder = state?.config.layerOrder ?? rosterIds;
   const { images } = useGroupFrameImages(stills, rosterIds, layout?.shots ?? 0)
+  // The leader's backdrop is not in the stills: it is put behind the cutouts where they are drawn.
+  const { backdrop } = useBackdrop(state?.config.backgroundMode)
   // Not resized to fill: scaled by the short side like the preview, and in one shared scene
   // placed on this person's side of it (in separate cells, the middle of the slice).
   const anchor =
@@ -243,6 +246,8 @@ export function GroupPhotosStep({
                     layerOrder={layerOrder}
                     images={images}
                     color={state.config.frameColor}
+                    backdrop={backdrop}
+                    filter={filter}
                     label={`Group photo ${shot + 1}`}
                   />
                 ) : (

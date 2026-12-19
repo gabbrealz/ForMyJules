@@ -1,3 +1,5 @@
+import type { PhotoBackgroundMode } from "../types.ts"
+
 // Wire protocol of the multiplayer photobooth. A copy of server/src/sockets/photobooth.types.ts:
 // keep the two in sync.
 //
@@ -34,8 +36,12 @@ export type BoothConfig = {
   layerOrder: number[]
   /** Interval id from INTERVALS. */
   intervalId: string
-  /** Always true in 'one-scene' mode. */
-  removeBackground: boolean
+  /**
+   * What goes behind the people: 'origin' keeps their own camera background, anything else cuts
+   * them out and puts a colour or an image behind them. Never 'origin' in 'one-scene' mode. Each
+   * client draws the backdrop itself (it is not part of the stills).
+   */
+  backgroundMode: PhotoBackgroundMode
   /** Filter id from FILTERS. One filter, shared by everyone. */
   filterId: string
   /** Lowercase '#rrggbb'. */

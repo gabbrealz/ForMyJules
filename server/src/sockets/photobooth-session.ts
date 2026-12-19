@@ -23,6 +23,7 @@ import type {
   BoothRound,
   BoothState,
   BoothStep,
+  PhotoBackgroundMode,
 } from './photobooth.types';
 
 // The one shared photobooth session. This file is pure state and rules: no sockets, no timers, no
@@ -54,12 +55,24 @@ interface MemberRecord {
   stillAttempts: number;
 }
 
+// 'one-scene' needs the people cut out, so it can't run on the plain camera ('origin'). If the
+// leader has no backdrop yet, this is what it gets.
+const ONE_SCENE_FALLBACK_BACKGROUND: PhotoBackgroundMode = {
+  id: 'color',
+  mode: 'color',
+  label: 'Color',
+  color: '#000000',
+};
+
+const sameBackground = (a: PhotoBackgroundMode, b: PhotoBackgroundMode): boolean =>
+  a.id === b.id && a.mode === b.mode && a.label === b.label && a.imageUrl === b.imageUrl && a.color === b.color;
+
 const defaultConfig = (): BoothConfig => ({
   layoutId: null,
   scene: 'separate-cells',
   layerOrder: [],
   intervalId: 'five',
-  removeBackground: false,
+  backgroundMode: { id: 'origin', mode: 'origin', label: 'None' },
   filterId: 'none',
   frameColor: BOOTH_DEFAULT_FRAME_COLOR,
 });
@@ -260,18 +273,25 @@ export class BoothSession {
     }
 
     const next: BoothConfig = { ...this.config, ...patch };
-    if (next.scene === 'one-scene') next.removeBackground = true; // cutouts are required to layer people
+    if (next.scene === 'one-scene' && next.backgroundMode.mode === 'origin') {
+      // Switching to a shared scene, or asking for no backdrop inside one: keep the backdrop the
+      // leader already had, if it was one, rather than replacing it.
+      next.backgroundMode =
+        this.config.backgroundMode.mode !== 'origin'
+          ? this.config.backgroundMode
+          : ONE_SCENE_FALLBACK_BACKGROUND;
+    }
 
     if (patch.layerOrder) {
       const active = new Set(this.members.filter((m) => m.status === "active").map((m) => m.id))
       next.layerOrder = [...new Set(patch.layerOrder)].filter((id) => active.has(id))
     }
 
-    const changed = (Object.keys(next) as (keyof BoothConfig)[]).some(
-      (key) => key === "layerOrder"
-        ? next[key].join(",") !== this.config[key].join(",")
-        : next[key] !== this.config[key],
-    );
+    const changed = (Object.keys(next) as (keyof BoothConfig)[]).some((key) => {
+      if (key === 'layerOrder') return next.layerOrder.join(',') !== this.config.layerOrder.join(',');
+      if (key === 'backgroundMode') return !sameBackground(next.backgroundMode, this.config.backgroundMode);
+      return next[key] !== this.config[key];
+    });
     if (changed) {
       this.config = next;
       this.bump();

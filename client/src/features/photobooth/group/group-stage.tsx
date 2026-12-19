@@ -3,7 +3,9 @@ import { cn } from "cn"
 
 import { Spinner } from "#components/ui/spinner"
 
-import { getFilter } from "../constants"
+import { drawBackdrop } from "../background/backdrop"
+import { getFilter, BACKGROUND_OPTIONS } from "../constants"
+import { useBackdrop } from "../hooks/use-backdrop"
 import { AlphaUnpacker, drawFit, type PackSource } from "../rtc/alpha-pack"
 import type { RemotePreview } from "../rtc/use-peer-mesh"
 import { useBoothSessionContext } from "../session/booth-session-context"
@@ -92,7 +94,11 @@ export function GroupStage({
   const memberKey = members.map((member) => member.id).join(",")
   const layerKey = (state?.config.layerOrder ?? []).join(",")
   const scene = state?.config.scene ?? "separate-cells"
-  const removeBackground = state?.config.removeBackground ?? false
+  const backgroundMode = state?.config.backgroundMode ?? BACKGROUND_OPTIONS[0]
+  const removeBackground = backgroundMode.mode !== "origin"
+  // Behind the cutouts. It is drawn here, not sent: what travels and what a still holds is the
+  // cutout alone.
+  const { backdrop } = useBackdrop(backgroundMode)
   const frameColor = state?.config.frameColor ?? "#ffffff"
   const filter = getFilter(state?.config.filterId ?? "none").css
 
@@ -175,8 +181,17 @@ export function GroupStage({
       context.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT)
       context.filter = filter
 
+      // One scene: a single backdrop behind everyone.
+      if (scene === "one-scene") {
+        drawBackdrop(context, backdrop, 0, 0, STAGE_WIDTH, STAGE_HEIGHT)
+      }
+
       const sliceWidth = STAGE_WIDTH / Math.max(1, ids.length)
       drawOrder.forEach((id, index) => {
+        // Separate cells: each slice has its own, even before its camera arrives.
+        if (scene !== "one-scene") {
+          drawBackdrop(context, backdrop, index * sliceWidth, 0, sliceWidth, STAGE_HEIGHT)
+        }
         const source = sourceFor(id)
         if (!source) return
         if (scene === "one-scene") {
@@ -191,7 +206,7 @@ export function GroupStage({
     frame = requestAnimationFrame(draw)
 
     return () => cancelAnimationFrame(frame)
-  }, [memberKey, layerKey, me, cameraReady, scene, removeBackground, frameColor, filter, localSourceRef])
+  }, [memberKey, layerKey, me, cameraReady, scene, removeBackground, backdrop, frameColor, filter, localSourceRef])
 
   // Forget the unpackers of people who left.
   useEffect(() => {

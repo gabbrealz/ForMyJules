@@ -31,7 +31,7 @@ import { uploadPhoto } from "#features/photos"
 import { HttpError } from "#services/http-client"
 
 import { STEP_BUTTON_CLASS } from "../components/step-actions"
-import { LAYOUTS } from "../constants"
+import { LAYOUTS, getFilter } from "../constants"
 import { FRAME_COLORS } from "../frame-colors"
 import { canvasToFile } from "../render-frame"
 import { useBoothSessionContext } from "../session/booth-session-context"
@@ -39,6 +39,7 @@ import { describeDenied } from "./denied-message"
 import { renderGroupFrame } from "./render-group-frame"
 import type { GroupStills } from "./use-group-stills"
 import { WaitingForLeader } from "./waiting-for-leader"
+import { useBackdrop } from "../hooks/use-backdrop"
 import { useGroupFrameImages } from "../hooks/use-group-frame-images.ts"
 
 const FRAME_SHADOW =
@@ -94,15 +95,23 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
   const total = layout?.shots ?? 0
   const rosterIds = round?.roster ?? (state?.members.filter(m => m.status === "active").map(m => m.id) ?? [])
   const layerOrder = state?.config.layerOrder ?? rosterIds;
-  const { images, complete } = useGroupFrameImages(stills, rosterIds, total)
+  const { images, complete: stillsComplete } = useGroupFrameImages(stills, rosterIds, total)
+  // The leader's backdrop is drawn behind the cutouts here, so a backdrop image still on its way
+  // counts as unfinished: saving or downloading now would leave it out.
+  const { backdrop, isLoading: backdropLoading } = useBackdrop(state?.config.backgroundMode)
+  const filter = getFilter(state?.config.filterId ?? "none").css
+  const complete = stillsComplete && !backdropLoading
 
   // The canvas is also what gets saved and downloaded, so they can't drift apart.
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas || !layout || !state) return
-    renderGroupFrame(canvas, layout, scene, rosterIds, layerOrder, images, serverColor)
+    renderGroupFrame(canvas, layout, scene, rosterIds, layerOrder, images, serverColor, {
+      backdrop,
+      filter,
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [images, layout, scene, serverColor, rosterIds.join(","), layerOrder.join(",")])
+  }, [images, layout, scene, serverColor, backdrop, filter, rosterIds.join(","), layerOrder.join(",")])
 
   // Once the server shows my colour, stop overriding it.
   useEffect(() => {

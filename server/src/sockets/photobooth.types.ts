@@ -24,6 +24,14 @@ export type BoothRole = 'admin' | 'partner' | 'guest';
 
 export type BoothImageMime = 'image/png' | 'image/webp' | 'image/jpeg';
 
+export interface PhotoBackgroundMode {
+  id: string;
+  mode: 'origin' | 'color' | 'local' | 'cloud';
+  label: string;
+  imageUrl?: string;
+  color?: string;
+}
+
 export interface BoothConfig {
   /** Layout id from the client's LAYOUTS. Null until the leader picks one. */
   layoutId: string | null;
@@ -36,8 +44,12 @@ export interface BoothConfig {
   layerOrder: number[];
   /** Interval id from the client's INTERVALS ('three' | 'five' | 'seven' | 'nine'). */
   intervalId: string;
-  /** Always true in 'one-scene' mode. The leader's choice in 'separate-cells'. */
-  removeBackground: boolean;
+  /**
+   * What goes behind the people. 'origin' keeps their own camera background; anything else cuts
+   * them out and puts a colour or an image behind them. Never 'origin' in 'one-scene' mode. The
+   * backdrop is drawn by each client (it is not part of the stills).
+   */
+  backgroundMode: PhotoBackgroundMode;
   /** Filter id from the client's FILTERS. One filter, shared by everyone. */
   filterId: string;
   /** Lowercase '#rrggbb'. */

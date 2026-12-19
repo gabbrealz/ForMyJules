@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react"
 
+import type { Backdrop } from "../background/backdrop"
 import type { BoothScene } from "../session/types"
 import { renderGroupCell, type GroupImages } from "./render-group-frame"
 
@@ -14,6 +15,9 @@ type GroupCellCanvasProps = {
   images: GroupImages
   /** The frame colour behind the pictures. */
   color: string
+  /** The leader's backdrop behind the people (null for none), and the filter's CSS it is drawn with. */
+  backdrop: Backdrop | null
+  filter: string
   label: string
 }
 
@@ -28,6 +32,8 @@ export function GroupCellCanvas({
   layerOrder,
   images,
   color,
+  backdrop,
+  filter,
   label,
 }: GroupCellCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -35,9 +41,12 @@ export function GroupCellCanvas({
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    renderGroupCell(canvas, shot, scene, roster, layerOrder, images, color)
+    renderGroupCell(canvas, shot, scene, roster, layerOrder, images, color, {
+      backdrop,
+      filter,
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [images, shot, scene, color, roster.join(","), layerOrder.join(",")])
+  }, [images, shot, scene, color, backdrop, filter, roster.join(","), layerOrder.join(",")])
 
   return (
     <canvas ref={canvasRef} role="img" aria-label={label} className="size-full" />

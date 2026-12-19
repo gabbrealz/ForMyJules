@@ -1,3 +1,4 @@
+import { drawBackdrop, type Backdrop } from "../background/backdrop"
 import { PHOTO_ASPECT } from "../constants"
 import { layerRoster } from "./layer-roster"
 import { getFrameMetrics, type FrameCell } from "../render-frame"
@@ -9,6 +10,29 @@ const PREVIEW_CELL_WIDTH = 480
 
 /** Everyone's decoded stills: member id -> one image per shot (undefined where one is missing). */
 export type GroupImages = ReadonlyMap<number, readonly (HTMLImageElement | undefined)[]>
+
+/**
+ * What goes behind the people: the leader's backdrop (null for none) and the filter's CSS. The
+ * stills already have the filter burned in, so the filter is only used on the backdrop, which is
+ * not part of them.
+ */
+export type GroupLook = { backdrop: Backdrop | null; filter: string }
+
+/** The backdrop in a box, filtered like the photos. */
+function drawLookBackdrop(
+  context: CanvasRenderingContext2D,
+  look: GroupLook,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+) {
+  if (!look.backdrop) return
+  context.save()
+  context.filter = look.filter
+  drawBackdrop(context, look.backdrop, x, y, width, height)
+  context.restore()
+}
 
 /** Decodes a still from its object URL. Resolves to the same image for a URL it has seen. */
 export async function loadStillImage(
@@ -51,10 +75,11 @@ function drawCover(
  * `roster` is the people in the round, in join order. `layerOrder` is the leader's order
  * (`config.layerOrder`): people missing from it go after the others, in join order.
  *
- * - 'one-scene': the cutouts are layered on top of each other, the first in the order at the back,
- *   the last at the front. Where each person stands comes from their own still, not from here.
+ * - 'one-scene': one backdrop behind everyone, then the cutouts layered on top of each other, the
+ *   first in the order at the back, the last at the front. Where each person stands comes from
+ *   their own still, not from here.
  * - 'separate-cells': the cell is split into side-by-side parts, one per person, left to right in
- *   the order.
+ *   the order. Each part has the backdrop of its own, like a photo of its own.
  */
 function drawGroupCell(
   context: CanvasRenderingContext2D,
@@ -64,10 +89,12 @@ function drawGroupCell(
   roster: readonly number[],
   layerOrder: readonly number[],
   images: GroupImages,
+  look: GroupLook,
 ) {
   const orderedRoster = layerRoster(roster, layerOrder)
 
   if (scene === "one-scene") {
+    drawLookBackdrop(context, look, cell.x, cell.y, cell.width, cell.height)
     for (const id of orderedRoster) {
       const image = images.get(id)?.[shot]
       if (image) context.drawImage(image, cell.x, cell.y, cell.width, cell.height)
@@ -83,6 +110,7 @@ function drawGroupCell(
     context.beginPath()
     context.rect(cell.x + index * part, cell.y, part, cell.height)
     context.clip()
+    drawLookBackdrop(context, look, cell.x + index * part, cell.y, part, cell.height)
     drawCover(context, image, cell.x + index * part, cell.y, part, cell.height)
     context.restore()
   })
@@ -110,6 +138,7 @@ export function renderGroupFrame(
   layerOrder: readonly number[],
   images: GroupImages,
   color: string,
+  look: GroupLook,
 ) {
   const { width, height, cells } = getFrameMetrics(layout)
   canvas.width = width
@@ -123,7 +152,7 @@ export function renderGroupFrame(
   context.imageSmoothingQuality = "high"
 
   cells.forEach((cell, shot) => {
-    drawGroupCell(context, cell, shot, scene, roster, layerOrder, images)
+    drawGroupCell(context, cell, shot, scene, roster, layerOrder, images, look)
   })
 }
 
@@ -141,6 +170,7 @@ export function renderGroupCell(
   layerOrder: readonly number[],
   images: GroupImages,
   color: string,
+  look: GroupLook,
 ) {
   const width = PREVIEW_CELL_WIDTH
   const height = Math.round(width / PHOTO_ASPECT)
@@ -154,5 +184,5 @@ export function renderGroupCell(
   context.fillRect(0, 0, width, height)
   context.imageSmoothingQuality = "high"
 
-  drawGroupCell(context, { x: 0, y: 0, width, height }, shot, scene, roster, layerOrder, images)
+  drawGroupCell(context, { x: 0, y: 0, width, height }, shot, scene, roster, layerOrder, images, look)
 }
