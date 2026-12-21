@@ -47,7 +47,7 @@ export function ConfigureExperienceStep({
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="grid gap-6 @lg:grid-cols-2">
+      <CardContent className="grid gap-6 @xl:grid-cols-2">
         <CameraPreview
           camera={camera}
           filter={getFilter(experience.filterId).css}
@@ -112,7 +112,7 @@ export function ConfigureExperienceStep({
               <FieldLabel htmlFor="choose-background">
                 Choose a Background
               </FieldLabel>
-              <div className="flex flex-wrap gap-2 lg:grid-cols-3">
+              <div className="flex flex-wrap gap-2">
                 {BACKGROUND_OPTIONS.map(option => {
                   const selected = option.id === experience.backgroundMode.id
                   return (
