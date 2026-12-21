@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react"
 
 import { canManagePhotos, useRequiredUser } from "#features/auth"
-import { GalleryToolbar, PhotoGallery, usePhotoFeed, type GalleryMode } from "#features/photos"
+import { GalleryToolbar, PhotoGallery, usePhotoFeed, type Photo, type GalleryMode } from "#features/photos"
 import { usePageTitle } from "#hooks/use-page-title"
 import { PageShell } from "#layouts/page-shell"
 
@@ -9,7 +9,7 @@ export default function Gallery() {
   usePageTitle("Gallery")
   const [galleryMode, setGalleryMode] = useState<GalleryMode>("viewing")
 
-  const selectedState = useState<string[]>([])
+  const selectedState = useState<Photo[]>([])
   const [_, setSelected] = selectedState
 
   const user = useRequiredUser()
@@ -26,7 +26,7 @@ export default function Gallery() {
         galleryMode={galleryMode}
         setGalleryMode={setGalleryMode}
         selectedState={selectedState}
-        onDelete={(photoIds: string[]) => Promise.resolve(photoIds.forEach(photoId => remove(photoId)))}
+        onDelete={(photos: Photo[]) => Promise.resolve(photos.forEach(photo => remove(photo.id)))}
         canUpload={canManagePhotos(user)}
         onUploaded={feed.prepend}
       />
@@ -34,7 +34,7 @@ export default function Gallery() {
         feed={feed}
         galleryMode={galleryMode}
         selectedState={selectedState}
-        onDelete={(photoId: string) => remove(photoId)}
+        onDelete={(photo: Photo) => remove(photo.id)}
       />
     </PageShell>
   )

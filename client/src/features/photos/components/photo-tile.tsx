@@ -20,7 +20,7 @@ interface PhotoTileProps {
   photo: Photo
   onOpen: (photo: Photo) => void
   galleryMode: GalleryMode
-  selectedState: [string[], Dispatch<SetStateAction<string[]>>]
+  selectedState: [Photo[], Dispatch<SetStateAction<Photo[]>>]
 }
 
 export function PhotoTile({ photo, onOpen, galleryMode, selectedState }: PhotoTileProps) {
@@ -50,8 +50,8 @@ export function PhotoTile({ photo, onOpen, galleryMode, selectedState }: PhotoTi
       { galleryMode === "editing" && state === "loaded" &&
         <div onClick={(e) => e.stopPropagation()} className="absolute top-2 left-2 z-1">
           <Checkbox
-            checked={selected.find(id => id === photo.id) !== undefined}
-            onCheckedChange={(checked) => setSelected(prev => checked ? [...prev, photo.id] : prev.filter(id => id !== photo.id))}
+            checked={selected.find(p => p.id === photo.id) !== undefined}
+            onCheckedChange={(checked) => setSelected(prev => checked ? [...prev, photo] : prev.filter(p => p.id !== photo.id))}
             className="size-6 sm:size-8 md:size-10 bg-white border-2 rounded-md"
           />
         </div>

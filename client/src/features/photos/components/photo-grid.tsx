@@ -17,7 +17,7 @@ interface PhotoGridProps {
   skeletonRows?: number
   onOpenPhoto: (photo: Photo) => void
   galleryMode: GalleryMode
-  selectedState: [string[], Dispatch<SetStateAction<string[]>>]  
+  selectedState: [Photo[], Dispatch<SetStateAction<Photo[]>>]  
 }
 
 export function PhotoGrid({

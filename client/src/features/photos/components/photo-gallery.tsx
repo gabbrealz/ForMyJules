@@ -34,8 +34,8 @@ function LoadError({
 interface PhotoGalleryProps {
   feed: PhotoFeed
   galleryMode: GalleryMode
-  onDelete: (photoId: string) => Promise<void>
-  selectedState: [string[], Dispatch<SetStateAction<string[]>>]
+  onDelete: (photo: Photo) => Promise<void>
+  selectedState: [Photo[], Dispatch<SetStateAction<Photo[]>>]
 }
 
 /** The gallery wall: loads pages from the API as the person scrolls. */

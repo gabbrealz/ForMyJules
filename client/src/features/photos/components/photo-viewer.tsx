@@ -122,7 +122,7 @@ function ViewerBody({
 }: {
   photo: Photo
   onClose: () => void
-  onDelete: (photoId: string) => Promise<void>
+  onDelete: (photo: Photo) => Promise<void>
 }) {
   const [imageState, setImageState] = useState<LoadState>("loading")
   const panZoom = usePanZoom(photo.w, photo.h)
@@ -152,7 +152,7 @@ function ViewerBody({
     setDeleting(true)
     try {
       // On success the photo leaves the list, which closes the viewer.
-      await onDelete(photo.id)
+      await onDelete(photo)
     } catch (err) {
       setError(err instanceof HttpError ? err.message : DELETE_ERROR)
       setDeleting(false)
@@ -301,7 +301,7 @@ export function PhotoViewer({
 }: {
   photo: Photo | null
   onClose: () => void
-  onDelete: (photoId: string) => Promise<void>
+  onDelete: (photo: Photo) => Promise<void>
 }) {
   // Keep showing the last photo while the dialog animates out.
   const [shown, setShown] = useState(photo)
