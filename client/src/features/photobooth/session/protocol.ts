@@ -1,3 +1,4 @@
+import type { PhotoBackgroundMode } from "../types.ts"
 import type {
   BoothConfig,
   BoothCursorPos,
@@ -31,6 +32,7 @@ const isId = (value: unknown): value is number =>
 const isString = (value: unknown): value is string => typeof value === "string"
 
 const MAX_NAME_LENGTH = 64
+const BACKGROUND_MODES = new Set(["origin", "color", "local", "cloud"]);
 const ROLES: readonly BoothRole[] = ["admin", "partner", "guest"]
 const MIMES: readonly BoothImageMime[] = ["image/png", "image/webp", "image/jpeg"]
 const REASONS: readonly BoothDeniedReason[] = [
@@ -71,20 +73,41 @@ function parseMember(value: unknown): BoothMember | null {
   }
 }
 
+function parseBackgroundMode(value: unknown): PhotoBackgroundMode | null {
+  if (!value || typeof value !== "object") return null
+  const v = value as Record<string, unknown>
+
+  if (typeof v.id !== "string" || v.id.length > 128) return null
+  if (typeof v.label !== "string" || v.label.length > 64) return null
+  if (typeof v.mode !== "string" || !BACKGROUND_MODES.has(v.mode)) return null
+  if (v.imageUrl !== undefined && (typeof v.imageUrl !== "string" || v.imageUrl.length > 2048)) return null
+  if (v.color !== undefined && (typeof v.color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(v.color))) return null
+
+  return {
+    id: v.id,
+    mode: v.mode as PhotoBackgroundMode["mode"],
+    label: v.label,
+    ...(v.imageUrl !== undefined && { imageUrl: v.imageUrl as string }),
+    ...(v.color !== undefined && { color: v.color as string }),
+  };
+}
+
 function parseConfig(value: unknown): BoothConfig | null {
   if (!isRecord(value)) return null
-  const { layoutId, scene, intervalId, removeBackground, filterId, frameColor, layerOrder } = value
+  const { layoutId, scene, intervalId, backgroundMode: rawBackgroundMode, filterId, frameColor, layerOrder } = value
+  const backgroundMode = parseBackgroundMode(rawBackgroundMode)
+
   if (layoutId !== null && !isString(layoutId)) return null
   if (scene !== "one-scene" && scene !== "separate-cells") return null
   if (!isString(intervalId) || !isString(filterId)) return null
-  if (typeof removeBackground !== "boolean") return null
+  if (!backgroundMode) return null
   if (!isString(frameColor) || !/^#[0-9a-f]{6}$/i.test(frameColor)) return null
   if (layerOrder !== undefined && (!Array.isArray(layerOrder) || !layerOrder.every(isId))) return null
   return {
     layoutId,
     scene,
     intervalId,
-    removeBackground,
+    backgroundMode,
     filterId,
     frameColor: frameColor.toLowerCase(),
     layerOrder: (layerOrder as number[] | undefined) ?? [],
