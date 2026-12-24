@@ -64,7 +64,7 @@ export function GalleryToolbar({
         role="toolbar"
         aria-label="Gallery actions"
         className={cn(
-          "z-10 sticky top-16 mb-6 px-4 py-2 flex flex-wrap justify-between items-center gap-2 rounded-xl shadow-md bg-muted",
+          "z-10 sticky top-16 mb-6 px-4 py-2 flex flex-wrap justify-between items-center gap-2 rounded-full shadow-md bg-muted",
           "md:top-2 transition-[margin]",
           galleryMode === "editing" ? "mx-4" : "w-fit mx-auto md:ml-auto md:mr-0"
         )}
@@ -116,7 +116,11 @@ export function GalleryToolbar({
                   variant="outline"
                   size="icon-xs"
                   className="absolute top-1 right-1 rounded-full"
-                  onClick={() => setSelected(prev => prev.filter(p => p.id !== photo.id))}
+                  onClick={() => {
+                    const newSelected = selected.filter(p => p.id !== photo.id)
+                    setSelected(newSelected)
+                    if (newSelected.length === 0) setConfirmOpen(false)
+                  }}
                 >
                   <XIcon />
                 </Button>
