@@ -172,8 +172,8 @@ function LobbyNotice({ title, description, busy, onExit }: LobbyNoticeProps) {
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       {busy && (
-        <CardContent>
-          <Spinner className="size-6" />
+        <CardContent className="w-full flex-row justify-center">
+          <Spinner className="size-10" />
         </CardContent>
       )}
       <CardFooter>
