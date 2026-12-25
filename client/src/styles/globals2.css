@@ -210,6 +210,11 @@
   --sidebar-accent-foreground: var(--color-cocoa-900);
   --sidebar-border: var(--color-peach-200);
   --sidebar-ring: var(--color-marigold-500);
+
+  /* Scrollbar */
+  --scrollbar-thumb: color-mix(in oklch, var(--color-primary) 40%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-primary) 60%, transparent);
+  --scrollbar-thumb-active: var(--color-primary);
 }
 
 .dark {
@@ -397,26 +402,52 @@
    ========================================================================== */
 
 /* Page: the app's main area (SidebarInset) and bare pages like Login. */
-body {
-  background-image: var(--gradient-page);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-}
+@layer base {
+  body {
+    background-image: var(--gradient-page);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
+  
+  /* Header (layouts/header.tsx). */
+  .bg-header {
+    background-image: var(--gradient-header);
+  }
+  
+  /* Active nav pill (components/nav-item.tsx). */
+  .bg-sidebar-accent {
+    background-image: var(--gradient-nav-active);
+  }
 
-/* Header (layouts/header.tsx). */
-.bg-header {
-  background-image: var(--gradient-header);
+  ::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    min-height: 40px;
+    border: 4px solid transparent;
+    border-radius: 9999px;
+    background-color: var(--scrollbar-thumb);
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--scrollbar-thumb-active);
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 }
 
 /* Sidebar: the desktop panel, the phone slide-over and the stock variant. */
 [data-slot="sidebar"].bg-sidebar,
 [data-slot="sidebar-inner"] {
   background-image: var(--gradient-sidebar);
-}
-
-/* Active nav pill (components/nav-item.tsx). */
-.bg-sidebar-accent {
-  background-image: var(--gradient-nav-active);
 }
 
 /* Primary buttons, including the selected card in the Photobooth layout
