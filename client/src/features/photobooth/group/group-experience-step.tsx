@@ -5,14 +5,12 @@ import { Button } from "#components/ui/button"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
-  CardHeader,
-  CardTitle,
 } from "#components/ui/card"
 import { Field, FieldGroup, FieldLabel } from "#components/ui/field"
 
 import { useColorInput } from "#hooks/use-color-input"
+import { GroupStepCardHeader } from "./group-step-card-header"
 import { StepActions } from "../components/step-actions"
 import { FILTERS, INTERVALS, BACKGROUND_OPTIONS } from "../constants"
 import type { CameraState } from "../hooks/use-camera"
@@ -47,11 +45,13 @@ export function GroupExperienceStep({
   camera,
   previews,
   localSourceRef,
+  onExit,
 }: {
   camera: CameraState
   previews: ReadonlyMap<number, RemotePreview>
   /** This person's own camera (or its cutout), owned by the flow. */
   localSourceRef: RefObject<PackSource | null>
+  onExit: () => void
 }) {
   const { state, me, isLeader, denied, actions } = useBoothSessionContext()
   // A hook, so it stays above the early return.
@@ -88,15 +88,14 @@ export function GroupExperienceStep({
 
   return (
     <Card className="@container">
-      <CardHeader>
-        <CardTitle className="font-heading">Configure the experience</CardTitle>
-        <CardDescription>
-          {isLeader
-            ? "Pick a scene, a filter and how long to wait between photos."
-            : "The leader is setting up the photos. Check that your camera looks right."}
-        </CardDescription>
-      </CardHeader>
-
+      <GroupStepCardHeader
+        title="Configure the Experience"
+        description={isLeader
+          ? "Pick a scene, a filter and how long to wait between photos."
+          : "The leader is setting up the photos. Check that your camera looks right."
+        }
+        onExit={onExit}
+      />
       <CardContent className="flex flex-col gap-6">
         <GroupRoster />
 

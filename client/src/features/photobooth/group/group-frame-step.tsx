@@ -30,6 +30,7 @@ import { canManagePhotos, useRequiredUser } from "#features/auth"
 import { uploadPhoto } from "#features/photos"
 import { HttpError } from "#services/http-client"
 
+import { GroupStepCardHeader } from "./group-step-card-header"
 import { STEP_BUTTON_CLASS } from "../components/step-actions"
 import { LAYOUTS, getFilter } from "../constants"
 import { FRAME_COLORS } from "../frame-colors"
@@ -69,7 +70,7 @@ function describeUploadError(error: unknown): string {
  * colour the leader picks. Only one person saves it to the gallery (the first admin or partner to
  * press Save); anyone can download it.
  */
-export function GroupFrameStep({ stills }: { stills: GroupStills }) {
+export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit: () => void }) {
   const navigate = useNavigate()
   const user = useRequiredUser()
   const canSave = canManagePhotos(user)
@@ -209,16 +210,15 @@ export function GroupFrameStep({ stills }: { stills: GroupStills }) {
   const error = localError ?? describeDenied(denied, ["save-claim", "new-round", "go"])
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="font-heading">Pick a frame</CardTitle>
-        <CardDescription>
-          {isLeader
-            ? "Choose the frame colour for everyone, then save it to the gallery or download it."
-            : "The leader chooses the frame colour. Anyone can save or download it."}
-        </CardDescription>
-      </CardHeader>
-
+    <Card className="@container">
+      <GroupStepCardHeader
+        title="Pick a Frame"
+        description={isLeader
+          ? "Choose the frame colour for everyone, then save it to the gallery or download it."
+          : "The leader chooses the frame colour. Anyone can save or download it."
+        }
+        onExit={onExit}
+      />
       <CardContent className="grid gap-6 md:grid-cols-2">
         <div className="relative grid min-h-48 place-items-center rounded-xl border bg-muted p-5 sm:p-8">
           {!complete && (

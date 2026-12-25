@@ -1,14 +1,14 @@
+import { LogOutIcon } from "lucide-react"
+
 import { Button } from "#components/ui/button"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
-  CardHeader,
-  CardTitle,
 } from "#components/ui/card"
 
-import { FramePreview } from "../components/frame-preview"
+import { GroupStepCardHeader } from "./group-step-card-header"
+import { FramePreview } from "../components/frame-preview.tsx"
 import { StepActions } from "../components/step-actions"
 import { LAYOUTS } from "../constants"
 import { useBoothSessionContext } from "../session/booth-session-context"
@@ -20,7 +20,7 @@ import { WaitingForLeader } from "./waiting-for-leader"
  * Step 1 of the group flow. Everyone sees the leader's choice as they make it; only the leader can
  * change it. The solo ChooseLayoutStep is untouched.
  */
-export function GroupLayoutStep() {
+export function GroupLayoutStep({ onExit }: { onExit: () => void }) {
   const { state, isLeader, denied, actions } = useBoothSessionContext()
   if (!state) return null
 
@@ -28,16 +28,15 @@ export function GroupLayoutStep() {
   const error = describeDenied(denied, ["go", "config"])
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="font-heading">Choose a layout</CardTitle>
-        <CardDescription>
-          {isLeader
-            ? "The layout decides how many photos you'll take together."
-            : "The leader is choosing the layout."}
-        </CardDescription>
-      </CardHeader>
-
+    <Card className="@container">
+      <GroupStepCardHeader
+        title="Choose a Layout"
+        description={isLeader
+          ? "The layout decides how many photos you'll take together."
+          : "The leader is choosing the layout."
+        }
+        onExit={onExit}
+      />
       <CardContent className="flex flex-col gap-4">
         <GroupRoster />
 

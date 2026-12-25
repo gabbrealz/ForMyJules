@@ -109,12 +109,6 @@ export function GroupBoothFlow({ onExit }: { onExit: () => void }) {
         />
       )}
 
-      <div className="flex justify-end">
-        <Button type="button" variant="ghost" size="sm" onClick={onExit}>
-          <LogOutIcon /> Leave
-        </Button>
-      </div>
-
       <Stepper
         value={step}
         onValueChange={(next) => {
@@ -144,13 +138,14 @@ export function GroupBoothFlow({ onExit }: { onExit: () => void }) {
 
         <StepperPanel>
           <StepperContent value={1}>
-            <GroupLayoutStep />
+            <GroupLayoutStep onExit={onExit} />
           </StepperContent>
           <StepperContent value={2}>
             <GroupExperienceStep
               camera={camera}
               previews={previews}
               localSourceRef={localSourceRef}
+              onExit={onExit}
             />
           </StepperContent>
           <StepperContent value={3}>
@@ -159,10 +154,11 @@ export function GroupBoothFlow({ onExit }: { onExit: () => void }) {
               stills={stills}
               previews={previews}
               localSourceRef={localSourceRef}
+              onExit={onExit}
             />
           </StepperContent>
           <StepperContent value={4}>
-            <GroupFrameStep stills={stills} />
+            <GroupFrameStep stills={stills} onExit={onExit} />
           </StepperContent>
         </StepperPanel>
       </Stepper>

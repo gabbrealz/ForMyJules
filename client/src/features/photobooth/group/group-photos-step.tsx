@@ -15,10 +15,7 @@ import { Button } from "#components/ui/button"
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
-  CardHeader,
-  CardTitle,
 } from "#components/ui/card"
 import {
   Dialog,
@@ -27,6 +24,7 @@ import {
   DialogTitle,
 } from "#components/ui/dialog"
 
+import { GroupStepCardHeader } from "./group-step-card-header"
 import { STEP_BUTTON_CLASS, StepActions } from "../components/step-actions"
 import { LAYOUTS, getFilter, getIntervalSeconds } from "../constants"
 import type { CameraState } from "../hooks/use-camera"
@@ -63,6 +61,7 @@ type GroupPhotosStepProps = {
   previews: ReadonlyMap<number, RemotePreview>
   /** This person's own camera (or its cutout), owned by the flow. Photos are taken from it. */
   localSourceRef: RefObject<PackSource | null>
+  onExit: () => void
 }
 
 /**
@@ -75,6 +74,7 @@ export function GroupPhotosStep({
   stills,
   previews,
   localSourceRef,
+  onExit,
 }: GroupPhotosStepProps) {
   const { state, me, self, isLeader, denied, actions } = useBoothSessionContext()
 
@@ -133,12 +133,11 @@ export function GroupPhotosStep({
   if (!state || !layout) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle className="font-heading">Take your photos</CardTitle>
-          <CardDescription>
-            The leader needs to choose a layout first.
-          </CardDescription>
-        </CardHeader>
+        <GroupStepCardHeader
+          title="Take your Photos"
+          description="The leader needs to choose a layout first."
+          onExit={onExit}
+        />
       </Card>
     )
   }
@@ -176,19 +175,15 @@ export function GroupPhotosStep({
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-heading">Take your photos</CardTitle>
-          <CardDescription>
-            {total === 1
-              ? "One photo, one countdown."
-              : `${total} photos, one every ${getIntervalSeconds(state.config.intervalId)} seconds.`}{" "}
-            {isLeader
-              ? "Open your camera. When everyone is ready, start the countdown."
-              : "Open your camera and wait for the leader to start."}
-          </CardDescription>
-        </CardHeader>
-
+      <Card className="@container">
+        <GroupStepCardHeader
+          title="Take your Photos"
+          description={isLeader
+            ? "Open your camera. When everyone is ready, start the countdown."
+            : "Open your camera and wait for the leader to start."
+          }
+          onExit={onExit}
+        />
         <CardContent className="flex flex-col gap-4">
           <GroupRoster showReady />
 
