@@ -26,7 +26,7 @@ import {
 
 import { GroupStepCardHeader } from "./group-step-card-header"
 import { STEP_BUTTON_CLASS, StepActions } from "../components/step-actions"
-import { LAYOUTS, getFilter, getIntervalSeconds } from "../constants"
+import { LAYOUTS, getFilter } from "../constants"
 import type { CameraState } from "../hooks/use-camera"
 import type { PackSource } from "../rtc/alpha-pack"
 import type { RemotePreview } from "../rtc/use-peer-mesh"
@@ -370,16 +370,19 @@ export function GroupPhotosStep({
             </div>
 
             <ol className="flex flex-wrap justify-center gap-2">
-              {slots.map(({ shot, mine }) => (
-                <li
-                  key={shot}
-                  className="aspect-4/3 h-14 overflow-hidden rounded-md border bg-muted"
-                >
-                  {mine ? (
-                    <img
-                      src={mine.url}
-                      alt={`Your photo ${shot + 1}`}
-                      className="size-full object-cover"
+              {slots.map(({ shot, hasGroupImage }) => (
+                <li key={shot} className="aspect-4/3 h-14 overflow-hidden rounded-md border bg-muted">
+                  {hasGroupImage ? (
+                    <GroupCellCanvas
+                      shot={shot}
+                      scene={state.config.scene}
+                      roster={rosterIds}
+                      layerOrder={layerOrder}
+                      images={images}
+                      color={state.config.frameColor}
+                      backdrop={backdrop}
+                      filter={filter}
+                      label={`Group photo ${shot + 1}`}
                     />
                   ) : (
                     <span className="grid size-full place-items-center text-xs text-muted-foreground">
