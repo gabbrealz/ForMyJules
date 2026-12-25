@@ -75,11 +75,7 @@ function drawCover(
  * `roster` is the people in the round, in join order. `layerOrder` is the leader's order
  * (`config.layerOrder`): people missing from it go after the others, in join order.
  *
- * - 'one-scene': one backdrop behind everyone, then the cutouts layered on top of each other, the
- *   first in the order at the back, the last at the front. Where each person stands comes from
- *   their own still, not from here.
- * - 'separate-cells': the cell is split into side-by-side parts, one per person, left to right in
- *   the order. Each part has the backdrop of its own, like a photo of its own.
+ * Either way there is one backdrop across the whole cell, behind everyone, as in the live stage.
  */
 function drawGroupCell(
   context: CanvasRenderingContext2D,
@@ -92,9 +88,9 @@ function drawGroupCell(
   look: GroupLook,
 ) {
   const orderedRoster = layerRoster(roster, layerOrder)
+  drawLookBackdrop(context, look, cell.x, cell.y, cell.width, cell.height)
 
   if (scene === "one-scene") {
-    drawLookBackdrop(context, look, cell.x, cell.y, cell.width, cell.height)
     for (const id of orderedRoster) {
       const image = images.get(id)?.[shot]
       if (image) context.drawImage(image, cell.x, cell.y, cell.width, cell.height)
@@ -110,7 +106,6 @@ function drawGroupCell(
     context.beginPath()
     context.rect(cell.x + index * part, cell.y, part, cell.height)
     context.clip()
-    drawLookBackdrop(context, look, cell.x + index * part, cell.y, part, cell.height)
     drawCover(context, image, cell.x + index * part, cell.y, part, cell.height)
     context.restore()
   })

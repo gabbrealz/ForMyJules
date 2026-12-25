@@ -181,17 +181,10 @@ export function GroupStage({
       context.fillRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT)
       context.filter = filter
 
-      // One scene: a single backdrop behind everyone.
-      if (scene === "one-scene") {
-        drawBackdrop(context, backdrop, 0, 0, STAGE_WIDTH, STAGE_HEIGHT)
-      }
+      drawBackdrop(context, backdrop, 0, 0, STAGE_WIDTH, STAGE_HEIGHT)
 
       const sliceWidth = STAGE_WIDTH / Math.max(1, ids.length)
       drawOrder.forEach((id, index) => {
-        // Separate cells: each slice has its own, even before its camera arrives.
-        if (scene !== "one-scene") {
-          drawBackdrop(context, backdrop, index * sliceWidth, 0, sliceWidth, STAGE_HEIGHT)
-        }
         const source = sourceFor(id)
         if (!source) return
         if (scene === "one-scene") {
