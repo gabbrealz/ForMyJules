@@ -52,7 +52,7 @@ export function PhotoTile({ photo, onOpen, galleryMode, selectedState }: PhotoTi
           <Checkbox
             checked={selected.find(p => p.id === photo.id) !== undefined}
             onCheckedChange={(checked) => setSelected(prev => checked ? [...prev, photo] : prev.filter(p => p.id !== photo.id))}
-            className="size-6 sm:size-8 md:size-10 bg-white border-2 rounded-md"
+            className="size-6 sm:size-8 md:size-10 bg-white border-2 rounded-sm md:rounded-md"
           />
         </div>
       }
