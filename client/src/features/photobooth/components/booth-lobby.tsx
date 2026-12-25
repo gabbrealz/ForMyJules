@@ -1,3 +1,4 @@
+import { cn } from "cn"
 import { ArrowLeftIcon, CrownIcon, PlayIcon, UsersIcon } from "lucide-react"
 
 import { Badge } from "#components/ui/badge"
@@ -87,13 +88,16 @@ export function BoothLobby({ onExit }: BoothLobbyProps) {
           {members.length} of {BOOTH_MAX_MEMBERS} people here
         </p>
 
-        <ol className="grid gap-2 sm:grid-cols-2">
+        <ol className={cn("grid gap-2", members.length <= 1 ? "place-content-center" : "sm:grid-cols-2")}>
           {members.map((member, index) => (
             <li
               key={member.id}
-              className="flex items-center gap-3 rounded-lg border bg-card px-4 py-3"
+              className={cn(
+                "flex items-center gap-3 rounded-lg border bg-background px-4 py-3",
+                members.length <= 1 && "sm:min-w-100"
+              )}
             >
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-muted text-xs font-medium">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-medium">
                 {index + 1}
               </span>
               <span className="min-w-0 flex-1 truncate font-medium">
@@ -110,7 +114,7 @@ export function BoothLobby({ onExit }: BoothLobbyProps) {
         </ol>
 
         {!canBegin && (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-center text-muted-foreground">
             Waiting for someone else to join…
           </p>
         )}

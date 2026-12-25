@@ -162,9 +162,9 @@ export function GroupExperienceStep({
                     {ordered.map((member, index) => (
                       <li
                         key={member.id}
-                        className="flex items-center gap-2 rounded-md border py-1 pr-1 pl-2 text-sm"
+                        className="flex items-center gap-2 rounded-md border pl-3 pr-1 py-1 text-sm bg-background"
                       >
-                        <span className="w-14 shrink-0 text-xs text-muted-foreground">
+                        <span className="w-14 shrink-0 text-sm text-muted-foreground">
                           {positionLabel(index)}
                         </span>
                         <span className="min-w-0 flex-1 truncate font-medium">
@@ -176,7 +176,7 @@ export function GroupExperienceStep({
                             <Button
                               type="button"
                               size="sm"
-                              variant="outline"
+                              variant="secondary"
                               className="size-8 px-0 has-[>svg]:px-0"
                               aria-label={`Move ${member.name} ${together ? "towards the back" : "left"}`}
                               disabled={index === 0}
@@ -187,7 +187,7 @@ export function GroupExperienceStep({
                             <Button
                               type="button"
                               size="sm"
-                              variant="outline"
+                              variant="secondary"
                               className="size-8 px-0 has-[>svg]:px-0"
                               aria-label={`Move ${member.name} ${together ? "towards the front" : "right"}`}
                               disabled={index === ordered.length - 1}
@@ -258,7 +258,7 @@ export function GroupExperienceStep({
                   <FieldLabel htmlFor="choose-background">
                     Choose a Background
                   </FieldLabel>
-                  <div className="flex flex-wrap gap-2 lg:grid-cols-3">
+                  <div className="flex flex-wrap justify-around gap-2">
                     {BACKGROUND_OPTIONS.map(option => {
                       const selected = option.id === config.backgroundMode.id
                       // Together needs the people cut out, so there is no "no background" there.

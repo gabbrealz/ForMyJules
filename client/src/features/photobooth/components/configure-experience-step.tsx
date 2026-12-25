@@ -113,7 +113,7 @@ export function ConfigureExperienceStep({
                 <FieldLabel htmlFor="choose-background">
                   Choose a Background
                 </FieldLabel>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap justify-around gap-2">
                   {BACKGROUND_OPTIONS.map(option => {
                     const selected = option.id === experience.backgroundMode.id
                     return (
