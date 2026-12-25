@@ -41,6 +41,7 @@ export function GalleryToolbar({
 
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const editing = galleryMode === "editing"
 
   const handleDelete = async () => {
     setConfirmOpen(false)
@@ -64,36 +65,47 @@ export function GalleryToolbar({
         role="toolbar"
         aria-label="Gallery actions"
         className={cn(
-          "z-10 sticky top-16 mb-6 px-4 py-2 flex flex-wrap justify-between items-center gap-2 rounded-full shadow-md bg-muted",
+          "z-10 sticky top-16 mb-6 shadow-md bg-muted",
           "md:top-2 transition-[margin]",
-          galleryMode === "editing" ? "mx-4" : "w-fit mx-auto md:ml-auto md:mr-0"
+          editing
+            // Phones: the mode switch, then the actions, then the count. Wider: one pill.
+            ? "mx-2 p-2 grid grid-cols-2 items-center gap-2 rounded-3xl sm:mx-4 sm:px-4 sm:flex sm:rounded-full"
+            : "w-fit mx-auto md:ml-auto md:mr-0 px-4 py-2 flex items-center gap-1 rounded-full"
         )}
       >
-        { galleryMode === "editing" &&
-          <div className="grid grid-cols-2 place-items-center gap-4">
-            <span className="font-medium">{selected.length} selected</span>
-            <div className="flex justify-center items-center gap-2">
-              <Button
-                variant="destructive"
-                className="px-3 rounded-full"
-                hasRipple={true}
-                onClick={() => setConfirmOpen(true)}
-                disabled={selected.length === 0}
-              >
-                { !deleting ? (
-                  <><Trash2Icon /> Delete</>
-                ) : (
-                  <><LoaderCircleIcon className="animate-spin" /> Deleting...</>
-                )
-              }
-              </Button>         
-            </div>
-          </div>
+        {/* Each child keeps its slot in both modes, so the upload button never remounts and
+            loses its staged files or progress. */}
+        { editing &&
+          <span aria-live="polite" className="px-2 font-medium tabular-nums max-sm:order-4 max-sm:col-span-2 max-sm:text-center">
+            {selected.length} selected
+          </span>
         }
-        <span className="flex justify-center items-center gap-1">
+        { editing &&
+          <Button
+            variant="destructive"
+            className={cn(
+              "px-3 rounded-full max-sm:order-2 max-sm:h-10 sm:mr-auto",
+              !canUpload && "max-sm:col-span-2"
+            )}
+            hasRipple={true}
+            onClick={() => setConfirmOpen(true)}
+            disabled={selected.length === 0 || deleting}
+          >
+            { !deleting ? (
+              <><Trash2Icon /> Delete</>
+            ) : (
+              <><LoaderCircleIcon className="animate-spin" /> Deleting...</>
+            )}
+          </Button>
+        }
+        <span className={cn("flex", editing && "max-sm:order-1 max-sm:col-span-2 max-sm:[&>button]:h-10 max-sm:[&>button]:w-full max-sm:[&>button]:justify-center")}>
           <SwitchGalleryModeButton galleryMode={galleryMode} setGalleryMode={setGalleryMode} />
-          { canUpload && <UploadPhotosButton onUploaded={onUploaded} /> }
         </span>
+        { canUpload &&
+          <span className={cn("flex", editing && "max-sm:order-3 max-sm:[&>button]:h-10 max-sm:[&>button]:w-full")}>
+            <UploadPhotosButton onUploaded={onUploaded} />
+          </span>
+        }
       </div>
 
       <AlertDialog open={confirmOpen} onOpenChangeComplete={setConfirmOpen}>

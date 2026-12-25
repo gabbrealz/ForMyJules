@@ -1,6 +1,6 @@
-import { useState, useRef, type ChangeEvent } from "react"
+import { useState, useRef, type ChangeEvent, type DragEvent } from "react"
 import { cn } from "cn"
-import { UploadIcon, TrashIcon, PlusIcon } from "lucide-react"
+import { UploadIcon, TrashIcon, ImagePlusIcon } from "lucide-react"
 
 import { ImageViewer } from "./image-viewer.tsx"
 
@@ -30,6 +30,9 @@ import type { Photo } from "../types.ts"
 import { bytesToMb } from "../utils.ts" 
 import { MAX_IMAGE_SIZE, SAFE_IMAGE_SIZE } from "../constants.ts"
 
+/** True for files dragged in from outside, not for text or an image dragged within the page. */
+const isFileDrag = (event: DragEvent) => event.dataTransfer.types.includes("Files")
+
 export function UploadPhotosButton({
   onUploaded,
 }: {
@@ -39,6 +42,7 @@ export function UploadPhotosButton({
   const inputRef = useRef<HTMLInputElement>(null)
 
   const [openImageUrl, setOpenImageUrl] = useState<string | null>(null)
+  const [dragging, setDragging] = useState(false)
   const {
     stagedFiles, previews, progress, uploading,
     addToStagedFiles, removeStagedFile, compressStagedFile, upload,
@@ -50,6 +54,34 @@ export function UploadPhotosButton({
     event.target.value = "" // so picking the same files again still fires onChange
 
     addToStagedFiles(files)
+  }
+
+  const handleDragOver = (event: DragEvent) => {
+    if (!isFileDrag(event) || uploading) return
+    event.preventDefault() // marks the zone as a drop target
+    event.dataTransfer.dropEffect = "copy"
+    setDragging(true)
+  }
+
+  const handleDragLeave = (event: DragEvent) => {
+    // Moving over the zone's own children also fires dragleave.
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
+    setDragging(false)
+  }
+
+  const handleDrop = (event: DragEvent) => {
+    if (!isFileDrag(event)) return
+    event.preventDefault()
+    setDragging(false)
+    // Files added mid-upload would be cleared when the batch finishes.
+    if (!uploading) addToStagedFiles(Array.from(event.dataTransfer.files))
+  }
+
+  // A file dropped beside the zone would otherwise open in the tab and lose the staged files.
+  const blockStrayDrop = (event: DragEvent) => {
+    if (!isFileDrag(event) || event.defaultPrevented) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = "none"
   }
 
   return (
@@ -80,6 +112,8 @@ export function UploadPhotosButton({
               : "Upload Photos"}
           </Button>
         }/>
+        {/* React events bubble out of the dialog's portal, so this covers the backdrop too. */}
+        <div className="contents" onDragOver={blockStrayDrop} onDrop={blockStrayDrop}>
         <DialogContent showCloseButton={false} className="w-[calc(100%-2rem)] max-w-180!">
           <form onSubmit={
             (e) => {
@@ -88,14 +122,38 @@ export function UploadPhotosButton({
             }
           }>
             <DialogHeader className="mb-2">
-              <div className="flex justify-between">
-                <DialogTitle className="text-lg font-bold">Upload Photos</DialogTitle>
-                <Button variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
-                  <PlusIcon /> Add Files
-                </Button>
-              </div>
+              <DialogTitle className="text-lg font-bold">Upload Photos</DialogTitle>
             </DialogHeader>
-            <div className="py-4 flex flex-col gap-2">
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => inputRef.current?.click()}
+              onDragEnter={handleDragOver}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              className={cn(
+                "flex w-full flex-col items-center gap-1 rounded-lg border-2 border-dashed px-4 text-center cursor-pointer transition-colors outline-none",
+                "hover:border-primary/60 hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+                "disabled:pointer-events-none disabled:opacity-50",
+                stagedFiles.length === 0 ? "py-10" : "py-4",
+                dragging && "border-primary bg-primary/10"
+              )}
+            >
+              <ImagePlusIcon aria-hidden="true" className="size-6 text-muted-foreground" />
+              <span className="font-medium">
+                {dragging ? "Drop to add" : (
+                  <>
+                    <span className="pointer-coarse:hidden">Drag photos here or click to browse</span>
+                    <span className="hidden pointer-coarse:inline">Tap to add photos</span>
+                  </>
+                )}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                JPEG, PNG, WebP or GIF
+              </span>
+            </button>
+            <div className="py-4 flex max-h-[40svh] flex-col gap-2 overflow-y-auto">
               { stagedFiles.map((stagedFile, i) => {
                   const { compress } = stagedFile
                   const { name: fileName, type: fileType, size: fileSize } = stagedFile.file
@@ -174,7 +232,7 @@ export function UploadPhotosButton({
                   )
               })}
               { stagedFiles.length === 0 &&
-                <div className="flex justify-center">
+                <div className="flex justify-center text-muted-foreground">
                   No files have been staged for uploading.
                 </div>
               }
@@ -205,6 +263,7 @@ export function UploadPhotosButton({
             </DialogFooter>
           </form>
         </DialogContent>
+        </div>
       </Dialog>
 
       <ImageViewer imageUrl={openImageUrl} onClose={() => setOpenImageUrl(null)} />
