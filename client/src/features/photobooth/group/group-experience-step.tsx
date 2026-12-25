@@ -125,185 +125,187 @@ export function GroupExperienceStep({
               </div>
             )}
           </div>
-
-          <FieldGroup>
-            <Field>
-              <FieldLabel>Scene</FieldLabel>
-              <div className="grid grid-cols-2 gap-2">
-                {SCENES.map((scene) => {
-                  const selected = scene.id === config.scene
-                  return (
-                    <Button
-                      key={scene.id}
-                      type="button"
-                      size="sm"
-                      variant={selected ? "default" : "outline"}
-                      hasRipple={true}
-                      aria-pressed={selected}
-                      disabled={!isLeader}
-                      onClick={() => actions.setConfig({ scene: scene.id })}
-                      className="text-xs disabled:opacity-100 sm:text-sm"
-                    >
-                      {scene.name}
-                    </Button>
-                  )
-                })}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {SCENES.find((scene) => scene.id === config.scene)?.hint}
-              </p>
-            </Field>
-
-            {ordered.length > 1 && (
+          
+          <div className="@lg:relative @lg:self-stretch">
+            <FieldGroup className="@lg:absolute @lg:inset-0 @lg:overflow-y-auto @lg:pr-1">
               <Field>
-                <FieldLabel>{together ? "Layers" : "Order"}</FieldLabel>
-                <ol className="flex flex-col gap-1.5">
-                  {ordered.map((member, index) => (
-                    <li
-                      key={member.id}
-                      className="flex items-center gap-2 rounded-md border py-1 pr-1 pl-2 text-sm"
-                    >
-                      <span className="w-14 shrink-0 text-xs text-muted-foreground">
-                        {positionLabel(index)}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate font-medium">
-                        {member.name}
-                        {member.id === me && " (you)"}
-                      </span>
-                      {isLeader && (
-                        <>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="size-8 px-0 has-[>svg]:px-0"
-                            aria-label={`Move ${member.name} ${together ? "towards the back" : "left"}`}
-                            disabled={index === 0}
-                            onClick={() => moveMember(index, -1)}
-                          >
-                            <ArrowUpIcon />
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="size-8 px-0 has-[>svg]:px-0"
-                            aria-label={`Move ${member.name} ${together ? "towards the front" : "right"}`}
-                            disabled={index === ordered.length - 1}
-                            onClick={() => moveMember(index, 1)}
-                          >
-                            <ArrowDownIcon />
-                          </Button>
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              </Field>
-            )}
-
-            <Field>
-              <FieldLabel>Filter</FieldLabel>
-              <div className="grid grid-cols-3 gap-2">
-                {FILTERS.map((filter) => {
-                  const selected = filter.id === config.filterId
-                  return (
-                    <Button
-                      key={filter.id}
-                      type="button"
-                      size="sm"
-                      variant={selected ? "default" : "outline"}
-                      hasRipple={true}
-                      aria-pressed={selected}
-                      disabled={!isLeader}
-                      onClick={() => actions.setConfig({ filterId: filter.id })}
-                      className="text-xs disabled:opacity-100 sm:text-sm"
-                    >
-                      {filter.name}
-                    </Button>
-                  )
-                })}
-              </div>
-            </Field>
-
-            <Field>
-              <FieldLabel>Time between photos</FieldLabel>
-              <div className="flex flex-wrap gap-2">
-                {INTERVALS.map((interval) => {
-                  const selected = interval.id === config.intervalId
-                  return (
-                    <Button
-                      key={interval.id}
-                      type="button"
-                      size="sm"
-                      variant={selected ? "default" : "outline"}
-                      hasRipple={true}
-                      aria-pressed={selected}
-                      disabled={!isLeader}
-                      onClick={() =>
-                        actions.setConfig({ intervalId: interval.id })
-                      }
-                      className="flex-1 text-xs disabled:opacity-100 sm:text-sm"
-                    >
-                      {interval.seconds}s
-                    </Button>
-                  )
-                })}
-              </div>
-            </Field>
-
-            <Field>
-              <div className="flex flex-col gap-4">
-                <FieldLabel htmlFor="choose-background">
-                  Choose a Background
-                </FieldLabel>
-                <div className="flex flex-wrap gap-2 lg:grid-cols-3">
-                  {BACKGROUND_OPTIONS.map(option => {
-                    const selected = option.id === config.backgroundMode.id
-                    // Together needs the people cut out, so there is no "no background" there.
-                    const unavailable = together && option.mode === "origin"
+                <FieldLabel>Scene</FieldLabel>
+                <div className="grid grid-cols-2 gap-2">
+                  {SCENES.map((scene) => {
+                    const selected = scene.id === config.scene
                     return (
                       <Button
-                        className="w-fit h-auto p-1.25 text-xs sm:text-sm flex flex-col justify-center gap-1"
-                        key={option.id}
+                        key={scene.id}
                         type="button"
+                        size="sm"
                         variant={selected ? "default" : "outline"}
                         hasRipple={true}
                         aria-pressed={selected}
-                        disabled={!isLeader || unavailable}
-                        onClick={() =>
-                          option.mode !== "color"
-                            ? actions.setConfig({ backgroundMode: option })
-                            : actions.setConfig({ backgroundMode: { ...option, color } })
-                        }
+                        disabled={!isLeader}
+                        onClick={() => actions.setConfig({ scene: scene.id })}
+                        className="text-xs disabled:opacity-100 sm:text-sm"
                       >
-                        { option.mode === "origin" ?
-                          <div className="w-28 aspect-4/3 bg-slate-200 rounded-sm" />
-                          :
-                          option.mode === "color" ?
-                          <input
-                            type="color"
-                            aria-label="Pick a background color"
-                            className="z-1 w-28 h-21"
-                            // Everyone sees the leader's colour once it is the one chosen.
-                            value={selected ? (config.backgroundMode.color ?? color) : color}
-                            disabled={!isLeader}
-                            onChange={(e) => {
-                              setColor(e.target.value)
-                              actions.setConfig({ backgroundMode: { ...option, color: e.target.value } })
-                            }}
-                          />
-                          :
-                          <img src={option.imageUrl} alt={`${option.label} Image`} className="w-28 aspect-4/3 rounded-sm" />
-                        }
-                        {option.label}
+                        {scene.name}
                       </Button>
                     )
                   })}
                 </div>
-              </div>
-            </Field>
-          </FieldGroup>
+                <p className="text-xs text-muted-foreground">
+                  {SCENES.find((scene) => scene.id === config.scene)?.hint}
+                </p>
+              </Field>
+
+              {ordered.length > 1 && (
+                <Field>
+                  <FieldLabel>{together ? "Layers" : "Order"}</FieldLabel>
+                  <ol className="flex flex-col gap-1.5">
+                    {ordered.map((member, index) => (
+                      <li
+                        key={member.id}
+                        className="flex items-center gap-2 rounded-md border py-1 pr-1 pl-2 text-sm"
+                      >
+                        <span className="w-14 shrink-0 text-xs text-muted-foreground">
+                          {positionLabel(index)}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate font-medium">
+                          {member.name}
+                          {member.id === me && " (you)"}
+                        </span>
+                        {isLeader && (
+                          <>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="size-8 px-0 has-[>svg]:px-0"
+                              aria-label={`Move ${member.name} ${together ? "towards the back" : "left"}`}
+                              disabled={index === 0}
+                              onClick={() => moveMember(index, -1)}
+                            >
+                              <ArrowUpIcon />
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="size-8 px-0 has-[>svg]:px-0"
+                              aria-label={`Move ${member.name} ${together ? "towards the front" : "right"}`}
+                              disabled={index === ordered.length - 1}
+                              onClick={() => moveMember(index, 1)}
+                            >
+                              <ArrowDownIcon />
+                            </Button>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                </Field>
+              )}
+
+              <Field>
+                <FieldLabel>Filter</FieldLabel>
+                <div className="grid grid-cols-3 gap-2">
+                  {FILTERS.map((filter) => {
+                    const selected = filter.id === config.filterId
+                    return (
+                      <Button
+                        key={filter.id}
+                        type="button"
+                        size="sm"
+                        variant={selected ? "default" : "outline"}
+                        hasRipple={true}
+                        aria-pressed={selected}
+                        disabled={!isLeader}
+                        onClick={() => actions.setConfig({ filterId: filter.id })}
+                        className="text-xs disabled:opacity-100 sm:text-sm"
+                      >
+                        {filter.name}
+                      </Button>
+                    )
+                  })}
+                </div>
+              </Field>
+
+              <Field>
+                <FieldLabel>Time between photos</FieldLabel>
+                <div className="flex flex-wrap gap-2">
+                  {INTERVALS.map((interval) => {
+                    const selected = interval.id === config.intervalId
+                    return (
+                      <Button
+                        key={interval.id}
+                        type="button"
+                        size="sm"
+                        variant={selected ? "default" : "outline"}
+                        hasRipple={true}
+                        aria-pressed={selected}
+                        disabled={!isLeader}
+                        onClick={() =>
+                          actions.setConfig({ intervalId: interval.id })
+                        }
+                        className="flex-1 text-xs disabled:opacity-100 sm:text-sm"
+                      >
+                        {interval.seconds}s
+                      </Button>
+                    )
+                  })}
+                </div>
+              </Field>
+
+              <Field>
+                <div className="flex flex-col gap-4">
+                  <FieldLabel htmlFor="choose-background">
+                    Choose a Background
+                  </FieldLabel>
+                  <div className="flex flex-wrap gap-2 lg:grid-cols-3">
+                    {BACKGROUND_OPTIONS.map(option => {
+                      const selected = option.id === config.backgroundMode.id
+                      // Together needs the people cut out, so there is no "no background" there.
+                      const unavailable = together && option.mode === "origin"
+                      return (
+                        <Button
+                          className="w-fit h-auto p-1.25 text-xs sm:text-sm flex flex-col justify-center gap-1"
+                          key={option.id}
+                          type="button"
+                          variant={selected ? "default" : "outline"}
+                          hasRipple={true}
+                          aria-pressed={selected}
+                          disabled={!isLeader || unavailable}
+                          onClick={() =>
+                            option.mode !== "color"
+                              ? actions.setConfig({ backgroundMode: option })
+                              : actions.setConfig({ backgroundMode: { ...option, color } })
+                          }
+                        >
+                          { option.mode === "origin" ?
+                            <div className="w-28 aspect-4/3 bg-slate-200 rounded-sm" />
+                            :
+                            option.mode === "color" ?
+                            <input
+                              type="color"
+                              aria-label="Pick a background color"
+                              className="z-1 w-28 h-21"
+                              // Everyone sees the leader's colour once it is the one chosen.
+                              value={selected ? (config.backgroundMode.color ?? color) : color}
+                              disabled={!isLeader}
+                              onChange={(e) => {
+                                setColor(e.target.value)
+                                actions.setConfig({ backgroundMode: { ...option, color: e.target.value } })
+                              }}
+                            />
+                            :
+                            <img src={option.imageUrl} alt={`${option.label} Image`} className="w-28 aspect-4/3 rounded-sm" />
+                          }
+                          {option.label}
+                        </Button>
+                      )
+                    })}
+                  </div>
+                </div>
+              </Field>
+            </FieldGroup>
+          </div>
         </div>
 
         {error && (
