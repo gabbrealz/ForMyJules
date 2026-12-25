@@ -87,6 +87,7 @@ export function ConfirmDeleteDialog({
               immediately, but we only want to close once the request succeeds. */}
           <Button
             variant="destructive"
+            hasRipple={true}
             disabled={pending}
             onClick={handleConfirm}
           >

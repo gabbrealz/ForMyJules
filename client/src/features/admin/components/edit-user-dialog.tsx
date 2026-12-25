@@ -263,7 +263,7 @@ function EditUserForm({
         >
           Cancel
         </Button>
-        <Button type="submit" disabled={saving || !hasChanges}>
+        <Button type="submit" hasRipple={true} disabled={saving || !hasChanges}>
           {saving && <Spinner />}
           Save changes
         </Button>

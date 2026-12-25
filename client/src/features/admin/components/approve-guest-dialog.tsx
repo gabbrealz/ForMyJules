@@ -82,7 +82,7 @@ export function ApproveGuestDialog({
               <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
               {/* A plain Button, not AlertDialogAction, which would close the
                   dialog before the request finishes. */}
-              <Button onClick={confirm} disabled={pending}>
+              <Button hasRipple={true} onClick={confirm} disabled={pending}>
                 {pending && <Spinner />}
                 Approve as guest
               </Button>
