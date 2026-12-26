@@ -8,6 +8,8 @@ import {
 import { cn } from "cn"
 import { RefreshCwIcon } from "lucide-react"
 
+import { hexToRgb } from "#utils/color"
+
 import { type PhotoBackgroundMode } from "../types"
 import { BACKGROUND_OPTIONS } from "../constants"
 
@@ -69,12 +71,37 @@ export function CameraPreview({
     }
   }, [captureRef, showCutout, ref, stream, error])
 
-  const backgroundStyle: CSSProperties =
-    backgroundMode.imageUrl
-      ? { backgroundImage: `url(${JSON.stringify(backgroundMode.imageUrl)})`, backgroundSize: "cover", filter }
-      : backgroundMode.mode === "color"
-        ? { backgroundColor: backgroundMode.color ?? "#000000", filter }
-        : { backgroundColor: "#000000", filter }
+  let backgroundStyle: CSSProperties = {};
+
+  if (backgroundMode.imageUrl) {
+    backgroundStyle = {
+      backgroundImage: `url(${JSON.stringify(backgroundMode.imageUrl)})`,
+      backgroundSize: "cover",
+      filter
+    }
+  }
+  else if (backgroundMode.mode === "color") {
+    const baseColor = backgroundMode.color ?? "#000000"
+    const rgb = hexToRgb(baseColor)
+
+    backgroundStyle = rgb
+      ? {
+        backgroundColor: baseColor,
+        backgroundImage: [
+          // Wide overhead light cone across the backdrop.
+          "radial-gradient(ellipse 135% 110% at 50% 0%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.09) 52%, rgba(255, 255, 255, 0.02) 100%)",
+          // Gentle full-height lift so the backdrop stays readable.
+          "linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.01) 100%)",
+          // Soft bottom-left shadow pool.
+          "radial-gradient(ellipse 42% 32% at 0% 100%, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.08) 55%, rgba(0, 0, 0, 0) 100%)",
+          // Soft bottom-right shadow pool.
+          "radial-gradient(ellipse 42% 32% at 100% 100%, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.08) 55%, rgba(0, 0, 0, 0) 100%)",
+        ].join(", "),
+        backgroundRepeat: "no-repeat",
+        filter,
+      }
+      : { backgroundColor: baseColor, filter }
+  }
 
   return (
     <div
