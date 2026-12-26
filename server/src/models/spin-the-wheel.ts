@@ -1,6 +1,6 @@
 import { Schema, model } from 'mongoose';
 
-import { stringNotEmpty } from '../validators/global.ts';
+import { stringNotEmpty } from '../validators/global';
 
 export interface IEntry {
   name: string;
