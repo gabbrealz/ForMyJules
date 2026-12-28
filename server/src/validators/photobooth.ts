@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { config } from '../config';
 import { ANCHOR_REGEX, unit } from './live-cursor';
 import {
   BOOTH_FILTER_IDS,
@@ -21,14 +22,21 @@ const hexColor = z
 
 // The backdrop behind everyone's cutout. The leader's choice is shown on every screen, and an
 // image address ends up in each client's canvas and CSS, so it is checked closely: a bundled
-// image of the app ('local') or an https address ('cloud'), and never a character that could close
-// a CSS url(...) or smuggle in other styles.
+// image of the app ('local') or one of this app's own Cloudinary uploads ('cloud'), and never a
+// character that could close a CSS url(...) or smuggle in other styles.
 const backdropText = z.string().min(1).max(64);
 const localImageUrl = z.string().regex(/^\/images\/photobooth\/[A-Za-z0-9._-]{1,100}$/, 'Invalid image');
+// The start of every signed URL this server hands out (see utils/cloudinary).
+const CLOUD_IMAGE_PREFIX = `https://res.cloudinary.com/${config.cloudinary.cloudName}/image/authenticated/`;
 const cloudImageUrl = z
   .string()
   .max(2048)
-  .regex(/^https:\/\/[^\s'"()\\<>]+$/, 'Invalid image');
+  .refine((url) => {
+    if (!url.startsWith(CLOUD_IMAGE_PREFIX)) return false;
+    const path = url.slice(CLOUD_IMAGE_PREFIX.length);
+    // No '..' or '%', which could climb out of the prefix.
+    return /^[A-Za-z0-9._~/?=&-]+$/.test(path) && !path.includes('..');
+  }, 'Invalid image');
 
 // Unknown keys are stripped, so an 'origin' choice can't carry a colour or an image along.
 const backgroundModeSchema = z.discriminatedUnion('mode', [

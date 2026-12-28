@@ -1,5 +1,5 @@
 import { Schema, model, type Types } from 'mongoose';
-import { PHOTO_KINDS, type PhotoKind } from '../validators/photo';
+import { MAX_LABEL_LENGTH, PHOTO_KINDS, type PhotoKind } from '../validators/photo';
 
 export const FULL_FORMATS = ['jpeg', 'png', 'webp', 'gif'] as const;
 export type FullFormat = (typeof FULL_FORMATS)[number];
@@ -9,6 +9,7 @@ export interface IPhoto {
   photoId: string; // the id from /uploads/sign; Cloudinary public IDs are photos/{photoId}/full|thumb
   owner: Types.ObjectId;
   kind: PhotoKind;
+  label?: string; // the name of a custom background; unset for every other kind
   w: number; // stored dimensions, orientation applied
   h: number;
   origW: number;
@@ -33,6 +34,7 @@ const photoSchema = new Schema<IPhoto>(
     photoId: { type: String, required: true, unique: true },
     owner: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     kind: { type: String, enum: [...PHOTO_KINDS], required: true },
+    label: { type: String, trim: true, maxlength: MAX_LABEL_LENGTH },
     w: positiveInt,
     h: positiveInt,
     origW: positiveInt,

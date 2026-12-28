@@ -11,6 +11,7 @@ const isDuplicateKeyError = (err: unknown): boolean =>
 // What the API returns. Signed URLs are built here, per response; they are never stored.
 export type PhotoDto = Pick<IPhoto, 'kind' | 'w' | 'h' | 'thumbhash' | 'hasAlpha' | 'createdAt'> & {
   id: string;
+  label: string | null; // backgrounds only
   takenAt: Date | null;
   canEdit: boolean; // whether the requesting user may edit/delete this photo (drives the UI buttons)
   thumbUrl: string;
@@ -19,7 +20,7 @@ export type PhotoDto = Pick<IPhoto, 'kind' | 'w' | 'h' | 'thumbhash' | 'hasAlpha
 
 type PhotoLike = Pick<
   IPhoto,
-  'photoId' | 'kind' | 'w' | 'h' | 'thumbhash' | 'hasAlpha' | 'takenAt' | 'createdAt'
+  'photoId' | 'kind' | 'label' | 'w' | 'h' | 'thumbhash' | 'hasAlpha' | 'takenAt' | 'createdAt'
 >;
 
 // Permissions: admins and partners can upload, edit and delete ANY photo; guests are view-only.
@@ -32,6 +33,7 @@ function toPhotoDto(photo: PhotoLike, canEdit: boolean): PhotoDto {
   return {
     id: photo.photoId,
     kind: photo.kind,
+    label: photo.label ?? null,
     w: photo.w,
     h: photo.h,
     thumbhash: photo.thumbhash,
@@ -48,9 +50,10 @@ function toPhotoDto(photo: PhotoLike, canEdit: boolean): PhotoDto {
 export async function listPhotos({ cursor, limit, kind }: ListPhotosQuery, actor: Actor) {
   const docs = await Photo.find({
     ...(cursor ? { _id: { $lt: new Types.ObjectId(cursor) } } : {}),
-    ...(kind ? { kind } : {}),
+    // Backgrounds are only listed when asked for, so they don't show up in the gallery.
+    ...(kind ? { kind } : { kind: { $ne: 'photobooth-bg' as const } }),
   })
-    .select('photoId kind w h thumbhash hasAlpha takenAt createdAt')
+    .select('photoId kind label w h thumbhash hasAlpha takenAt createdAt')
     .sort({ _id: -1 })
     .limit(limit + 1) // one extra row tells us whether another page exists
     .lean();
@@ -144,6 +147,7 @@ export async function createPhoto(ownerId: string, input: CreatePhotoInput): Pro
       photoId: input.id,
       owner: new Types.ObjectId(ownerId),
       kind: input.kind ?? (input.hasAlpha ? 'sticker' : 'photo'),
+      label: input.kind === 'photobooth-bg' ? input.label : undefined,
       w: input.w,
       h: input.h,
       origW: input.origW,
@@ -180,13 +184,20 @@ export async function createPhoto(ownerId: string, input: CreatePhotoInput): Pro
 // Who may call these is decided by the routes (requireContributor: admin or partner, any photo).
 type NotFound = { ok: false; reason: 'not_found' };
 
-export type UpdatePhotoResult = { ok: true; photo: PhotoDto } | NotFound;
+export type UpdatePhotoResult =
+  | { ok: true; photo: PhotoDto }
+  | NotFound
+  | { ok: false; reason: 'invalid_change' };
 export type DeletePhotoResult = { ok: true } | NotFound;
 
-/** Changes kind and/or takenAt (a null takenAt clears it). */
+/**
+ * Changes kind, label and/or takenAt (a null takenAt clears it). Only a background has a label, and
+ * a background's kind is fixed.
+ */
 export async function updatePhoto(photoId: string, input: UpdatePhotoInput): Promise<UpdatePhotoResult> {
-  const $set: { kind?: IPhoto['kind']; takenAt?: Date } = {};
+  const $set: { kind?: IPhoto['kind']; label?: string; takenAt?: Date } = {};
   if (input.kind !== undefined) $set.kind = input.kind;
+  if (input.label !== undefined) $set.label = input.label;
   if (input.takenAt instanceof Date) $set.takenAt = input.takenAt;
 
   const update = {
@@ -194,12 +205,23 @@ export async function updatePhoto(photoId: string, input: UpdatePhotoInput): Pro
     ...(input.takenAt === null ? { $unset: { takenAt: 1 as const } } : {}),
   };
 
-  const doc = await Photo.findOneAndUpdate({ photoId }, update, {
+  // The rule is part of the query, so the check and the write happen in one step.
+  const rule =
+    input.label !== undefined
+      ? { kind: 'photobooth-bg' as const }
+      : input.kind !== undefined
+        ? { kind: { $ne: 'photobooth-bg' as const } }
+        : {};
+
+  const doc = await Photo.findOneAndUpdate({ photoId, ...rule }, update, {
     new: true,
     runValidators: true,
   }).lean();
 
-  if (!doc) return { ok: false, reason: 'not_found' };
+  if (!doc) {
+    const exists = await Photo.exists({ photoId });
+    return { ok: false, reason: exists ? 'invalid_change' : 'not_found' };
+  }
   return { ok: true, photo: toPhotoDto(doc, true) }; // only contributors reach this
 }
 

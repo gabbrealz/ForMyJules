@@ -17,8 +17,9 @@ router.use(requireAuth);
 // Viewing is open to every approved role, guests included.
 // Writing (create / edit / delete) needs admin or partner, and applies to any photo.
 
-// GET /api/photos?cursor=<id>&limit=40&kind=photo|graphic|sticker
-// -> { photos: [{ id, kind, w, h, thumbhash, hasAlpha, takenAt, createdAt, thumbUrl, fullUrl }], nextCursor }
+// GET /api/photos?cursor=<id>&limit=40&kind=photo|photobooth|graphic|sticker|photobooth-bg
+// Without a kind, everything except backgrounds.
+// -> { photos: [{ id, kind, label, w, h, thumbhash, hasAlpha, takenAt, createdAt, thumbUrl, fullUrl }], nextCursor }
 router.get('/', validate('query', listPhotosQuerySchema), photosController.listPhotos);
 
 // POST /api/photos   body: see createPhotoSchema. Call only after BOTH Cloudinary uploads succeeded.
@@ -31,7 +32,7 @@ router.post(
   photosController.createPhoto,
 );
 
-// PATCH /api/photos/:id   body: { kind?, takenAt? }  (takenAt: null clears it)
+// PATCH /api/photos/:id   body: { kind?, label?, takenAt? }  (takenAt: null clears it)
 // -> 200 { photo }
 router.patch(
   '/:id',

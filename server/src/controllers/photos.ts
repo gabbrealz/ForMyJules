@@ -35,11 +35,18 @@ const sendNotFound = (res: Response) => {
   res.status(404).json({ error: 'Photo not found', code: 'not_found' });
 };
 
-// body: { kind?, takenAt? }. Expects requireAuth + requireContributor to have run.
+// body: { kind?, label?, takenAt? }. Expects requireAuth + requireContributor to have run.
 export const updatePhoto: RequestHandler<{ id: string }> = async (req, res) => {
   const result = await photoService.updatePhoto(req.params.id, req.body as UpdatePhotoInput);
 
   if (!result.ok) {
+    if (result.reason === 'invalid_change') {
+      res.status(422).json({
+        error: "Only backgrounds have a label, and a background's kind can't be changed",
+        code: 'invalid_change',
+      });
+      return;
+    }
     sendNotFound(res);
     return;
   }
