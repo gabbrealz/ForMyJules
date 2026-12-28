@@ -453,7 +453,7 @@
   }
   85%,
   100% {
-    transform: translateX(min(0px, calc(100cqw - 100%)));
+    transform: translateX(var(--marquee-shift, 0px));
   }
 }
 
