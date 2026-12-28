@@ -59,13 +59,13 @@ export function getIntervalSeconds(id: string): number {
 
 /** Lowercase hex, so they compare cleanly with <input type="color"> values. */
 export const FRAME_COLORS = [
-  { name: "White", value: "#ffffff" },
-  { name: "Cream", value: "#fdf6e3" },
-  { name: "Black", value: "#18181b" },
-  { name: "Rose", value: "#fbcfe8" },
-  { name: "Peach", value: "#fed7aa" },
-  { name: "Butter", value: "#fef08a" },
-  { name: "Mint", value: "#bbf7d0" },
-  { name: "Sky", value: "#bae6fd" },
-  { name: "Lavender", value: "#ddd6fe" },
+  { name: "Crisp White", value: "#FAFAFA", text: "#1F2937" },
+  { name: "Charcoal", value: "#18181B", text: "#F4F4F5" },
+  { name: "Cream", value: "#F5F0E6", text: "#4A4238" },
+  { name: "Blush Pink", value: "#FADADD", text: "#6B3442" },
+  { name: "Rose Magenta", value: "#E11D48", text: "#FFF1F2" },
+  { name: "Slate Gray", value: "#64748B", text: "#F8FAFC" },
+  { name: "Butter Yellow", value: "#FEF08A", text: "#5C4814" },
+  { name: "Lilac", value: "#E9D5FF", text: "#4C1D95" },
+  { name: "Sky Blue", value: "#BAE6FD", text: "#0C4A6E" },
 ]

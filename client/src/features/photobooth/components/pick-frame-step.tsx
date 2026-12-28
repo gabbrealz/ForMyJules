@@ -23,7 +23,6 @@ import {
 } from "#components/ui/card"
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -33,7 +32,7 @@ import { canManagePhotos, useRequiredUser } from "#features/auth"
 import { uploadPhoto } from "#features/photos"
 import { HttpError } from "#services/http-client"
 
-import { FRAME_COLORS } from "../frame-colors"
+import { FRAME_COLORS } from "../constants"
 import { canvasToFile, loadPhotos, renderFrame } from "../render-frame"
 import type { PhotoLayout } from "../types"
 import { STEP_BUTTON_CLASS } from "./step-actions"
@@ -233,7 +232,7 @@ export function PickFrameStep({
           <Field>
             <FieldLabel htmlFor="frame-color-hex">Frame colour</FieldLabel>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-3 gap-1">
               {FRAME_COLORS.map(({ name, value }) => (
                 <button
                   key={value}
@@ -245,9 +244,10 @@ export function PickFrameStep({
                   onClick={() => applyColor(value)}
                   style={{ backgroundColor: value }}
                   className={cn(
-                    "size-9 rounded-full border-2 border-border transition-transform hover:scale-110 disabled:pointer-events-none disabled:opacity-50",
+                    "nth-1:rounded-tl-md nth-3:rounded-tr-md nth-7:rounded-bl-md nth-9:rounded-br-md",
+                    "aspect-40/10 border-2 border-border transition-[border] hover:border-primary disabled:pointer-events-none disabled:opacity-50",
                     color.toLowerCase() === value &&
-                      "ring-2 ring-primary ring-offset-2 ring-offset-background",
+                      "border-primary",
                   )}
                 />
               ))}
