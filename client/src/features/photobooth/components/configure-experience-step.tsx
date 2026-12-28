@@ -51,8 +51,8 @@ export function ConfigureExperienceStep({
           backgroundMode={experience.backgroundMode}
         />
 
-        <div className="@lg:relative @lg:self-stretch">
-          <FieldGroup className="@lg:absolute @lg:inset-0 @lg:overflow-y-auto @lg:pr-1">
+        <div className="@xl:relative @xl:self-stretch">
+          <FieldGroup className="@xl:absolute @xl:inset-0 @xl:overflow-y-auto @xl:pr-1">
             <Field>
               <FieldLabel>Filter</FieldLabel>
               <div className="grid grid-cols-3 gap-2">
