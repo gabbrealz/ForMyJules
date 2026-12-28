@@ -1,3 +1,4 @@
+import { cn } from "cn"
 import { BanIcon, PipetteIcon } from "lucide-react"
 
 import { useColorInput } from "#hooks/use-color-input"
@@ -17,7 +18,10 @@ export function BackgroundPicker({
   canAdd = true,
   allowNone = true,
   onSelect,
+  className,
 }: {
+  /** For the parent's layout: how tall the list may get before it scrolls. */
+  className?: string
   selected: PhotoBackgroundMode
   /** The tiles can be seen but not chosen (group members who aren't the leader). */
   disabled?: boolean
@@ -34,7 +38,10 @@ export function BackgroundPicker({
     <div
       role="group"
       aria-label="Background"
-      className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 p-1"
+      className={cn(
+        "grid auto-rows-max grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] content-start gap-2 p-1",
+        className,
+      )}
     >
       {BACKGROUND_OPTIONS.map((option) => {
         const isSelected = option.id === selected.id

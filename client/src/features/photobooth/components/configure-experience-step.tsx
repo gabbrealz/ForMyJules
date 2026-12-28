@@ -36,7 +36,7 @@ export function ConfigureExperienceStep({
   onNext,
 }: ConfigureExperienceStepProps) {
   return (
-    <Card className="@container">
+    <Card className="@container/step">
       <CardHeader>
         <CardTitle className="font-heading">Configure the experience</CardTitle>
         <CardDescription>
@@ -111,6 +111,7 @@ export function ConfigureExperienceStep({
                   Choose a Background
                 </FieldLabel>
                 <BackgroundPicker
+                  className="max-h-[50svh] overflow-y-auto rounded-lg border p-2 @xl/step:max-h-none @xl/step:overflow-visible @xl/step:border-0 @xl/step:p-1"
                   selected={experience.backgroundMode}
                   onSelect={(backgroundMode) => onChange({ ...experience, backgroundMode })}
                 />

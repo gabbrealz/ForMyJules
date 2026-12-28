@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react"
-import { ImagePlusIcon } from "lucide-react"
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
+import { ImageIcon, ImagePlusIcon, UploadIcon } from "lucide-react"
 
 import { Button } from "#components/ui/button"
 import {
@@ -49,6 +49,7 @@ export function AddBackgroundTile({
   const [label, setLabel] = useState("")
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
   useEffect(
@@ -107,32 +108,58 @@ export function AddBackgroundTile({
       <DialogContent showCloseButton={false}>
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <DialogHeader>
-            <DialogTitle>Add a background</DialogTitle>
+            <DialogTitle>Add a Background</DialogTitle>
             <DialogDescription>
-              It's saved for everyone and compressed before uploading.
+              It's saved for everyone and reusable after uploading.
             </DialogDescription>
           </DialogHeader>
 
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="background-file">Image</FieldLabel>
-              <Input
-                id="background-file"
+              {/* The browser's own control can't be styled well, so a button opens it. */}
+              <input
+                ref={fileInputRef}
                 type="file"
                 accept="image/*"
-                disabled={uploading}
+                hidden
+                tabIndex={-1}
                 onChange={(e) => {
-                  setFile(e.target.files?.[0] ?? null)
+                  // Closing the file window without choosing keeps the current image.
+                  const chosen = e.target.files?.[0]
+                  if (!chosen) return
+                  setFile(chosen)
                   setError(null)
                 }}
               />
-              {preview && (
-                <img
-                  src={preview}
-                  alt="Preview of the chosen image"
-                  className="aspect-4/3 w-full rounded-md object-cover"
-                />
-              )}
+              {/* Shaped like the photos, so this is how the image will be cropped. */}
+              <div className="grid aspect-4/3 w-full place-items-center overflow-hidden rounded-lg border bg-background">
+                {preview ? (
+                  <img
+                    src={preview}
+                    alt="Preview of the chosen image"
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                    <ImageIcon className="size-8" aria-hidden />
+                    <span className="text-sm">No image chosen</span>
+                  </div>
+                )}
+              </div>
+              <Button
+                id="background-file"
+                type="button"
+                variant={file ? "outline" : "default"}
+                size="lg"
+                hasRipple={true}
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <UploadIcon />
+                {file ? "Change image" : "Choose image"}
+              </Button>
+              {file && <p className="truncate text-xs text-muted-foreground">{file.name}</p>}
             </Field>
             <Field>
               <FieldLabel htmlFor="background-label">Name</FieldLabel>
@@ -140,7 +167,7 @@ export function AddBackgroundTile({
                 id="background-label"
                 value={label}
                 maxLength={MAX_LABEL_LENGTH}
-                placeholder="Beach sunset"
+                placeholder="Background Label"
                 disabled={uploading}
                 onChange={(e) => setLabel(e.target.value)}
               />

@@ -85,7 +85,7 @@ export function GroupExperienceStep({
   }
 
   return (
-    <Card className="@container">
+    <Card className="@container/step">
       <GroupStepCardHeader
         title="Configure the Experience"
         description={isLeader
@@ -257,6 +257,8 @@ export function GroupExperienceStep({
                   </FieldLabel>
                   {/* Together needs the people cut out, so there is no "no background" there. */}
                   <BackgroundPicker
+                    // Stacked, the list scrolls by itself so Back and Next stay close.
+                    className="max-h-[50svh] overflow-y-auto rounded-lg border p-2 @lg/step:max-h-none @lg/step:overflow-visible @lg/step:border-0 @lg/step:p-1"
                     selected={config.backgroundMode}
                     disabled={!isLeader}
                     canAdd={isLeader}
