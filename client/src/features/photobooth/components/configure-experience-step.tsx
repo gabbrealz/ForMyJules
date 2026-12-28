@@ -1,5 +1,3 @@
-import { useColorInput } from "#hooks/use-color-input"
-
 import { Button } from "#components/ui/button"
 import {
   Card,
@@ -15,9 +13,10 @@ import {
   FieldLabel,
 } from "#components/ui/field"
 
-import { FILTERS, INTERVALS, BACKGROUND_OPTIONS, getFilter } from "../constants"
+import { FILTERS, INTERVALS, getFilter } from "../constants"
 import type { CameraState } from "../hooks/use-camera"
 import type { Experience } from "../types"
+import { BackgroundPicker } from "./background-picker"
 import { CameraPreview } from "./camera-preview"
 import { StepActions } from "./step-actions"
 
@@ -36,8 +35,6 @@ export function ConfigureExperienceStep({
   onBack,
   onNext,
 }: ConfigureExperienceStepProps) {
-  const { color, setColor } = useColorInput()
-
   return (
     <Card className="@container">
       <CardHeader>
@@ -113,45 +110,10 @@ export function ConfigureExperienceStep({
                 <FieldLabel htmlFor="choose-background">
                   Choose a Background
                 </FieldLabel>
-                <div className="flex flex-wrap justify-around gap-2">
-                  {BACKGROUND_OPTIONS.map(option => {
-                    const selected = option.id === experience.backgroundMode.id
-                    return (
-                      <Button
-                        className="w-fit h-auto p-1.25 text-xs sm:text-sm flex flex-col justify-center gap-1"
-                        key={option.id}
-                        type="button"
-                        variant={selected ? "default" : "outline"}
-                        hasRipple={true}
-                        aria-pressed={selected}
-                        onClick={() =>
-                          option.mode !== "color"
-                            ? onChange({ ...experience, backgroundMode: option })
-                            : onChange({ ...experience, backgroundMode: { ...option, color } })
-                        }
-                      >
-                        { option.mode === "origin" ?
-                          <div className="w-28 aspect-4/3 bg-slate-200 rounded-sm" />
-                          :
-                          option.mode === "color" ?
-                          <input
-                            type="color"
-                            aria-label="Pick a background color"
-                            className="z-1 w-28 h-21"
-                            value={color}
-                            onChange={(e) => {
-                              setColor(e.target.value)
-                              onChange({ ...experience, backgroundMode: { ...option, color: e.target.value } })
-                            }}
-                          />
-                          :
-                          <img src={option.imageUrl} alt={`${option.label} Image`} className="w-28 aspect-4/3 rounded-sm" />
-                        }
-                        {option.label}
-                      </Button>
-                    )
-                  })}
-                </div>
+                <BackgroundPicker
+                  selected={experience.backgroundMode}
+                  onSelect={(backgroundMode) => onChange({ ...experience, backgroundMode })}
+                />
               </div>
             </Field>
           </FieldGroup>

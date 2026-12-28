@@ -28,5 +28,6 @@ export { ImageViewer } from "./components/image-viewer.tsx"
 
 export { usePhotoFeed } from "./hooks/use-photo-feed.ts"
 export type { PhotoFeed } from "./hooks/use-photo-feed.ts"
+export { useInfiniteScroll } from "./hooks/use-infinite-scroll.ts"
 export { useUploadPhotos } from "./hooks/use-upload-photos.ts"
 export type { UploadProgress } from "./hooks/use-upload-photos.ts"

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { HttpError } from "#services/http-client"
 import { photosApi, type ListPhotosParams } from "../services/photos-api.ts"
-import type { Photo } from "../types.ts"
+import type { Photo, PhotoKind } from "../types.ts"
 import { PHOTO_PAGE_SIZE, appendUnique, prependUnique } from "../utils.ts"
 
 const FALLBACK_ERROR = "Couldn't load photos. Check your connection and try again."
@@ -11,8 +11,14 @@ const FALLBACK_ERROR = "Couldn't load photos. Check your connection and try agai
  * The first page is requested on mount; call `loadMore` for the next one (it
  * does nothing while a request is running or once the last page has loaded).
  * After a failure, `loadMore` is also the retry.
+ *
+ * Without a `kind` it lists what the server shows in the gallery (everything but photobooth
+ * backdrops).
  */
-export function usePhotoFeed() {
+export function usePhotoFeed({
+  kind,
+  pageSize = PHOTO_PAGE_SIZE,
+}: { kind?: PhotoKind; pageSize?: number } = {}) {
   const [photos, setPhotos] = useState<Photo[]>([])
   const [hasMore, setHasMore] = useState(true)
   // Starts true because the first page is requested as soon as the page mounts.
@@ -32,7 +38,7 @@ export function usePhotoFeed() {
     setFetching(true)
     setError(null)
 
-    const params: ListPhotosParams = { limit: PHOTO_PAGE_SIZE }
+    const params: ListPhotosParams = { limit: pageSize, kind }
     if (cursorRef.current) params.cursor = cursorRef.current
 
     try {
@@ -52,7 +58,7 @@ export function usePhotoFeed() {
         setFetching(false)
       }
     }
-  }, [])
+  }, [kind, pageSize])
 
   useEffect(() => {
     void loadMore()

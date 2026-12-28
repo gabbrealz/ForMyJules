@@ -25,6 +25,8 @@ export type CreatePhotoRequest = {
   id: string
   /** Defaults to "sticker" when hasAlpha is true, otherwise "photo". */
   kind?: PhotoKind
+  /** 1 to 40 characters. Required for "photobooth-bg", ignored otherwise. */
+  label?: string
   /** Stored dimensions, orientation applied (1 to 50000). */
   w: number
   h: number
@@ -42,9 +44,12 @@ export type CreatePhotoRequest = {
   takenAt?: string | null
 }
 
-/** Only these two fields are editable; the rest describe the stored files. Send at least one. */
+/** Only these fields are editable; the rest describe the stored files. Send at least one. */
 export type UpdatePhotoRequest = {
-  kind?: PhotoKind
+  /** A backdrop's kind is fixed. Don't send together with `label`. */
+  kind?: Exclude<PhotoKind, "photobooth-bg">
+  /** Backdrops only. */
+  label?: string
   /** ISO 8601 datetime with offset to set it, null to clear it, omit the key to keep it. */
   takenAt?: string | null
 }

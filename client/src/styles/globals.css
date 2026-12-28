@@ -250,6 +250,19 @@
   --sidebar-ring: var(--color-marigold-500);
 }
 
+/* A name too long for its box slides until its last letter shows. The box must be a size container
+   (100cqw is its width); a name that fits doesn't move. */
+@keyframes label-marquee {
+  0%,
+  15% {
+    transform: translateX(0);
+  }
+  85%,
+  100% {
+    transform: translateX(min(0px, calc(100cqw - 100%)));
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

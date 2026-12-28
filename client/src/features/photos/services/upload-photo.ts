@@ -14,6 +14,8 @@ export type UploadPhotoOptions = {
   compress?: boolean
   /** Overrides the server default ("sticker" if the image has transparency, otherwise "photo"). */
   kind?: PhotoKind
+  /** The backdrop's name. Required when `kind` is "photobooth-bg". */
+  label?: string
   signal?: AbortSignal
 }
 
@@ -25,13 +27,25 @@ async function encode(
   bitmap: ImageBitmap,
   maxEdge: number,
   quality: number,
-  { allowJpegFallback }: { allowJpegFallback: boolean },
+  {
+    allowJpegFallback,
+    fill,
+  }: {
+    allowJpegFallback: boolean
+    /** A colour put behind the image, so the result has no see-through pixels. */
+    fill?: string
+  },
 ) {
   const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height))
   const w = Math.round(bitmap.width * scale)
   const h = Math.round(bitmap.height * scale)
   const canvas = new OffscreenCanvas(w, h)
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, w, h)
+  const context = canvas.getContext("2d")!
+  if (fill) {
+    context.fillStyle = fill
+    context.fillRect(0, 0, w, h)
+  }
+  context.drawImage(bitmap, 0, 0, w, h)
   let blob = await canvas.convertToBlob({ type: "image/webp", quality })
   // Some browsers (older Safari) can't encode WebP and silently return another type.
   if (blob.type !== "image/webp" && allowJpegFallback) {
@@ -99,7 +113,11 @@ export async function uploadPhoto(
   file: File,
   opts: UploadPhotoOptions = {},
 ): Promise<Photo> {
-  const { compress = true, kind, signal } = opts
+  const { kind, label, signal } = opts
+  // A backdrop is always re-encoded (it is loaded on every screen) and is never see-through.
+  const isBackdrop = kind === "photobooth-bg"
+  const compress = isBackdrop || (opts.compress ?? true)
+  const fill = isBackdrop ? "#ffffff" : undefined
 
   if (!compress && !SERVER_ACCEPTED_TYPES.includes(file.type)) {
     throw new Error("Uncompressed uploads must be JPEG, PNG, WebP or GIF.")
@@ -112,14 +130,14 @@ export async function uploadPhoto(
     // 1. Process in the browser. Re-encoding also strips EXIF/GPS from the stored copies.
     const [full, thumb, exif] = await Promise.all([
       compress
-        ? encode(bitmap, MAX_FULL_EDGE, 0.8, { allowJpegFallback: true })
+        ? encode(bitmap, MAX_FULL_EDGE, 0.8, { allowJpegFallback: true, fill })
         : Promise.resolve({
             blob: file as Blob,
             w: bitmap.width,
             h: bitmap.height,
           }),
       compress
-        ? encode(bitmap, MAX_THUMB_EDGE, 0.8, { allowJpegFallback: false })
+        ? encode(bitmap, MAX_THUMB_EDGE, 0.8, { allowJpegFallback: false, fill })
         : encode(bitmap, MAX_THUMB_EDGE, 0.95, { allowJpegFallback: false }),
       exifr.parse(file, ["DateTimeOriginal"]).catch(() => null), // read the capture date before it's lost
     ])
@@ -148,13 +166,14 @@ export async function uploadPhoto(
       {
         id,
         kind,
+        label,
         w: full.w,
         h: full.h,
         origW: bitmap.width,
         origH: bitmap.height,
         thumbhash,
         // A JPEG fallback has no alpha channel, so don't claim one.
-        hasAlpha: hasAlpha && full.blob.type !== "image/jpeg",
+        hasAlpha: !isBackdrop && hasAlpha && full.blob.type !== "image/jpeg",
         compressed: compress && full.blob.type === "image/webp",
         origBytes: file.size,
         takenAt: takenAt.toISOString(),

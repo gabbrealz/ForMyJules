@@ -1,11 +1,19 @@
 // Shapes returned by the photo and upload endpoints. See API.md ("Shared object shapes").
 
-export type PhotoKind = "photo" | "photobooth" | "graphic" | "sticker"
+export type PhotoKind =
+  | "photo"
+  | "photobooth"
+  | "graphic"
+  | "sticker"
+  /** A custom photobooth backdrop. Not listed unless asked for by kind. */
+  | "photobooth-bg"
 
 export type Photo = {
   /** Upload id (a lowercase UUID), not the MongoDB _id. */
   id: string
   kind: PhotoKind
+  /** The name of a photobooth backdrop. null for every other kind. */
+  label: string | null
   /** Stored dimensions, orientation applied. */
   w: number
   h: number
