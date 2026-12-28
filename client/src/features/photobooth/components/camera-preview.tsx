@@ -125,6 +125,7 @@ export function CameraPreview({
             autoPlay
             playsInline
             muted
+            style={removeBackground ? undefined : { filter }}
             className={cn(
               "size-full -scale-x-100 object-cover",
               showCutout && "opacity-0",
