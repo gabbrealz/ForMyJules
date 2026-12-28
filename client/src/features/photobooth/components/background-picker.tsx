@@ -39,7 +39,7 @@ export function BackgroundPicker({
       role="group"
       aria-label="Background"
       className={cn(
-        "grid auto-rows-max grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] content-start gap-2 p-1",
+        "grid auto-rows-max grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] content-start gap-2 p-1",
         className,
       )}
     >
