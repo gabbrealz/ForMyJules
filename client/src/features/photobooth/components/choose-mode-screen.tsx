@@ -1,5 +1,10 @@
-import type { ReactNode } from "react"
-import { UserIcon, UsersIcon } from "lucide-react"
+import type { ReactElement } from "react"
+import { cn } from "cn"
+
+import soloImgA from "#assets/photobooth/solo-1.png"
+import soloImgB from "#assets/photobooth/solo-2.png"
+import withOthersA from "#assets/photobooth/with-others-1.png"
+import withOthersB from "#assets/photobooth/with-others-2.png"
 
 import { Button } from "#components/ui/button"
 import {
@@ -16,19 +21,53 @@ const MODES: {
   id: PhotoboothMode
   title: string
   description: string
-  icon: ReactNode
+  image: ReactElement
 }[] = [
   {
     id: "solo",
     title: "Solo",
     description: "Just you, on this device.",
-    icon: <UserIcon className="size-8" />,
+    image: (
+      <div className="w-50 h-45 relative grid place-items-center">
+        <img
+          src={soloImgB}
+          className={cn(
+            "col-start-1 row-start-1 -rotate-4 origin-center",
+            "group-hover:-translate-x-20 group-hover:-rotate-8 transition-transform ease-out",
+          )}
+        />
+        <img
+          src={soloImgA}
+          className={cn(
+            "col-start-1 row-start-1 rotate-2 origin-center",
+            "group-hover:translate-x-20 group-hover:rotate-6 transition-transform ease-out",
+          )}
+        />
+      </div>
+    ),
   },
   {
     id: "with-others",
     title: "With Others",
     description: "Join a shared session and take photos together.",
-    icon: <UsersIcon className="size-8" />,
+    image: (
+      <div className="w-50 h-45 relative grid place-items-center">
+        <img
+          src={withOthersB}
+          className={cn(
+            "col-start-1 row-start-1 rotate-4 origin-center",
+            "group-hover:translate-x-20 group-hover:rotate-8 transition-transform ease-out"  ,
+          )}
+        />
+        <img
+          src={withOthersA}
+          className={cn(
+            "col-start-1 row-start-1 -rotate-2 origin-center",
+            "group-hover:-translate-x-20 group-hover:-rotate-6 transition-transform ease-out",
+          )}
+        />
+      </div>
+    ),
   },
 ]
 
@@ -54,16 +93,16 @@ export function ChooseModeScreen({ onSelect }: ChooseModeScreenProps) {
 
       <CardContent>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {MODES.map(({ id, title, description, icon }) => (
+          {MODES.map(({ id, title, description, image }) => (
             <Button
               key={id}
               type="button"
               variant="outline"
               hasRipple={true}
               onClick={() => onSelect(id)}
-              className="h-auto flex-col gap-2 py-6 whitespace-normal"
+              className="group h-auto flex-col gap-2 py-6 whitespace-normal"
             >
-              {icon}
+              {image}
               <span className="font-heading text-lg font-bold">{title}</span>
               <span className="text-sm font-normal opacity-80">
                 {description}
