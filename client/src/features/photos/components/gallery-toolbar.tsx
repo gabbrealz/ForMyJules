@@ -70,7 +70,7 @@ export function GalleryToolbar({
           editing
             // Phones: the mode switch, then the actions, then the count. Wider: one pill.
             ? "mx-2 p-2 grid grid-cols-2 items-center gap-2 rounded-3xl sm:mx-4 sm:px-4 sm:flex sm:rounded-full"
-            : "w-fit mx-auto md:ml-auto md:mr-0 px-4 py-2 flex items-center gap-1 rounded-full"
+            : "w-fit mx-auto md:ml-auto md:mr-2 px-4 py-2 flex items-center gap-1 rounded-full"
         )}
       >
         {/* Each child keeps its slot in both modes, so the upload button never remounts and

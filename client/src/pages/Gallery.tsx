@@ -16,23 +16,28 @@ export default function Gallery() {
   const feed = usePhotoFeed()
   const { remove } = feed
 
+  const canManage = canManagePhotos(user)
+  const mode: GalleryMode = canManage ? galleryMode : "viewing"
+
   useEffect(() => {
     if (galleryMode === "viewing") setSelected([])
   }, [galleryMode])
 
   return (
     <PageShell title="Gallery" subtitle="Where our memories are frozen in time.">
-      <GalleryToolbar
-        galleryMode={galleryMode}
-        setGalleryMode={setGalleryMode}
-        selectedState={selectedState}
-        onDelete={(photos: Photo[]) => Promise.resolve(photos.forEach(photo => remove(photo.id)))}
-        canUpload={canManagePhotos(user)}
-        onUploaded={feed.prepend}
-      />
+      {canManage && (
+        <GalleryToolbar
+          galleryMode={mode}
+          setGalleryMode={setGalleryMode}
+          selectedState={selectedState}
+          onDelete={(photos: Photo[]) => Promise.resolve(photos.forEach(photo => remove(photo.id)))}
+          canUpload={canManage}
+          onUploaded={feed.prepend}
+        />
+      )}
       <PhotoGallery
         feed={feed}
-        galleryMode={galleryMode}
+        galleryMode={mode}
         selectedState={selectedState}
         onDelete={(photo: Photo) => remove(photo.id)}
       />
