@@ -31,6 +31,7 @@ const MODES: {
       <div className="w-50 h-45 relative grid place-items-center">
         <img
           src={soloImgB}
+          alt="Solo photobooth picture B"
           className={cn(
             "col-start-1 row-start-1 -rotate-4 origin-center",
             "group-hover:-translate-x-20 group-hover:-rotate-8 transition-transform ease-out",
@@ -38,6 +39,7 @@ const MODES: {
         />
         <img
           src={soloImgA}
+          alt="Solo photobooth picture A"
           className={cn(
             "col-start-1 row-start-1 rotate-2 origin-center",
             "group-hover:translate-x-20 group-hover:rotate-6 transition-transform ease-out",
@@ -54,6 +56,7 @@ const MODES: {
       <div className="w-50 h-45 relative grid place-items-center">
         <img
           src={withOthersB}
+          alt="Duo photobooth picture A"
           className={cn(
             "col-start-1 row-start-1 rotate-4 origin-center",
             "group-hover:translate-x-20 group-hover:rotate-8 transition-transform ease-out"  ,
@@ -61,6 +64,7 @@ const MODES: {
         />
         <img
           src={withOthersA}
+          alt="Duo photobooth picture B"
           className={cn(
             "col-start-1 row-start-1 -rotate-2 origin-center",
             "group-hover:-translate-x-20 group-hover:-rotate-6 transition-transform ease-out",
