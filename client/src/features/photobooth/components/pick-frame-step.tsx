@@ -305,17 +305,7 @@ export function PickFrameStep({
             <span className="sr-only" role="status">
               {copied ? "Colour code copied" : ""}
             </span>
-            <FieldDescription>
-              Pick a preset, choose a colour, or type a hex code.
-            </FieldDescription>
           </Field>
-
-          {!canSave && (
-            <FieldDescription>
-              Guest accounts are view-only, so this frame can't be saved to the
-              gallery. You can still download it.
-            </FieldDescription>
-          )}
 
           {error && <FieldError>{error}</FieldError>}
         </FieldGroup>
@@ -348,9 +338,6 @@ export function PickFrameStep({
             </div>
           </div>
         ) : (
-          // Phones: one full-width button per row, Save on top and Back at the
-          // bottom (the reversed order). sm and up: Back on the left, Download
-          // and Save together on the right.
           <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
             <Button
               type="button"
