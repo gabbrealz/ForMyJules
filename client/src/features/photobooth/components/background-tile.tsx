@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react"
 import { cn } from "cn"
-import { CheckIcon } from "lucide-react"
 
 import { Button } from "#components/ui/button"
 

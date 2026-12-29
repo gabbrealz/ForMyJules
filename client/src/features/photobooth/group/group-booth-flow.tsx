@@ -1,7 +1,6 @@
 import { useRef } from "react"
-import { CheckIcon, LogOutIcon } from "lucide-react"
+import { CheckIcon } from "lucide-react"
 
-import { Button } from "#components/ui/button"
 import {
   Stepper,
   StepperContent,
@@ -15,7 +14,7 @@ import {
   StepperTrigger,
 } from "#components/ui/stepper"
 
-import { BACKGROUND_OPTIONS } from "../constants.ts"
+import { ORIGIN_BACKGROUND_OPTION } from "../constants.ts"
 import { CameraPreview } from "../components/camera-preview"
 import { useCamera } from "../hooks/use-camera"
 import type { PackSource } from "../rtc/alpha-pack"
@@ -62,7 +61,7 @@ export function GroupBoothFlow({ onExit }: { onExit: () => void }) {
   // otherwise the plain video. <CameraPreview> below fills it. The stage previews from it, photos
   // are taken from it, and the packer below sends it to the others.
   const localSourceRef = useRef<PackSource | null>(null)
-  const backgroundMode = state?.config.backgroundMode ?? BACKGROUND_OPTIONS[0]
+  const backgroundMode = state?.config.backgroundMode ?? ORIGIN_BACKGROUND_OPTION
   const removeBackground = backgroundMode.mode !== "origin"
   // Pictures are scaled by their short side, so faces are the same size on a portrait phone and a
   // landscape webcam (see drawFit). In one shared scene a narrow picture also stands on its side

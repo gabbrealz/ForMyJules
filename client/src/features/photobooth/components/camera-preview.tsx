@@ -11,7 +11,7 @@ import { RefreshCwIcon } from "lucide-react"
 import { hexToRgb } from "#utils/color"
 
 import { type PhotoBackgroundMode } from "../types"
-import { BACKGROUND_OPTIONS } from "../constants"
+import { ORIGIN_BACKGROUND_OPTION } from "../constants"
 
 import { Button } from "#components/ui/button"
 import { Spinner } from "#components/ui/spinner"
@@ -40,7 +40,7 @@ export function CameraPreview({
   camera,
   filter,
   videoRef,
-  backgroundMode = BACKGROUND_OPTIONS[0],
+  backgroundMode = ORIGIN_BACKGROUND_OPTION,
   captureRef,
   className,
   children,

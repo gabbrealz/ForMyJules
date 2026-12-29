@@ -1,3 +1,4 @@
+import type { Photo } from "#features/photos"
 import type { CameraFilter, TimeInterval, Experience, PhotoLayout, PhotoBackgroundMode } from "./types"
 
 export const LAYOUTS: PhotoLayout[] = [
@@ -34,16 +35,16 @@ export const INTERVALS: TimeInterval[] = [
   { id: "nine", seconds: 10 },
 ]
 
-export const BACKGROUND_OPTIONS: PhotoBackgroundMode[] = [
-  { id: "origin", mode: "origin", label: "None" },
-  { id: "color", mode: "color", label: "Color", color: "#000000" },
+export const ORIGIN_BACKGROUND_OPTION: PhotoBackgroundMode = { id: "origin", mode: "origin", label: "None" }
+export const COLOR_BACKGROUND_OPTION: PhotoBackgroundMode = { id: "color", mode: "color", label: "Color", color: "#000000" }
+export const LOCAL_BACKGROUND_OPTIONS: PhotoBackgroundMode[] = [
   { id: "meowl", mode: "local", label: "Meowl", imageUrl: "/images/photobooth/meowl.jpg" },
 ]
 
 export const DEFAULT_EXPERIENCE: Experience = {
   filterId: "none",
   intervalId: "five",
-  backgroundMode: BACKGROUND_OPTIONS[0],
+  backgroundMode: ORIGIN_BACKGROUND_OPTION,
 }
 
 /** Preview and captured photos share this ratio so what you see is what you get. */
@@ -55,6 +56,15 @@ export function getFilter(id: string): CameraFilter {
 
 export function getIntervalSeconds(id: string): number {
   return INTERVALS.find((interval) => interval.id === id)?.seconds ?? INTERVALS[0].seconds
+}
+
+export function toBackground(photo: Photo): PhotoBackgroundMode {
+  return {
+    id: photo.id,
+    mode: "cloud",
+    label: photo.label ?? "Background",
+    imageUrl: photo.fullUrl,
+  }
 }
 
 /** Lowercase hex, so they compare cleanly with <input type="color"> values. */

@@ -1,23 +1,15 @@
 import { Button } from "#components/ui/button"
 import { Spinner } from "#components/ui/spinner"
-import { useInfiniteScroll, usePhotoFeed, type Photo } from "#features/photos"
+import { useInfiniteScroll, usePhotoFeed } from "#features/photos"
 
 import type { PhotoBackgroundMode } from "../types"
-import { AddBackgroundTile } from "./add-background-tile"
+import { toBackground } from "../constants"
 import { BackgroundTile } from "./background-tile"
 
 const PAGE_SIZE = 8
 /** Fetch the next page just before the end of the list scrolls into view. */
 const ROOT_MARGIN = "0px 0px 120px 0px"
 
-function toBackground(photo: Photo): PhotoBackgroundMode {
-  return {
-    id: photo.id,
-    mode: "cloud",
-    label: photo.label ?? "Background",
-    imageUrl: photo.fullUrl,
-  }
-}
 
 /**
  * The uploaded part of the background picker, after the built-in options: the "Add background" tile,
@@ -27,14 +19,11 @@ function toBackground(photo: Photo): PhotoBackgroundMode {
 export function CloudBackgroundTiles({
   selected,
   disabled = false,
-  canAdd = true,
   onSelect,
 }: {
   selected: PhotoBackgroundMode
   /** The tiles can be seen but not chosen (group members who aren't the leader). */
   disabled?: boolean
-  /** Whether to offer the upload tile. It is also hidden from those who may not upload. */
-  canAdd?: boolean
   onSelect: (background: PhotoBackgroundMode) => void
 }) {
   const feed = usePhotoFeed({ kind: "photobooth-bg", pageSize: PAGE_SIZE })
@@ -60,15 +49,6 @@ export function CloudBackgroundTiles({
 
   return (
     <>
-      {canAdd && (
-        <AddBackgroundTile
-          onAdded={(photo) => {
-            feed.prepend([photo])
-            onSelect(toBackground(photo))
-          }}
-        />
-      )}
-
       {options.map(({ background, thumbUrl }) => (
         <BackgroundTile
           key={background.id}

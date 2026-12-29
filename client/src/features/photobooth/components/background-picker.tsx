@@ -3,10 +3,18 @@ import { BanIcon, PipetteIcon } from "lucide-react"
 
 import { useColorInput } from "#hooks/use-color-input"
 
-import { BACKGROUND_OPTIONS } from "../constants"
 import type { PhotoBackgroundMode } from "../types"
+import {
+  ORIGIN_BACKGROUND_OPTION,
+  COLOR_BACKGROUND_OPTION,
+  LOCAL_BACKGROUND_OPTIONS,
+  toBackground,
+} from "../constants"
 import { BackgroundTile } from "./background-tile"
+import { AddBackgroundTile } from "./add-background-tile"
 import { CloudBackgroundTiles } from "./cloud-background-tiles"
+
+import { usePhotoFeed } from "#features/photos"
 
 /**
  * The background choices of step 2, solo and group: the built-in ones, then the uploads, as a grid
@@ -31,10 +39,13 @@ export function BackgroundPicker({
   allowNone?: boolean
   onSelect: (background: PhotoBackgroundMode) => void
 }) {
+  const feed = usePhotoFeed({ kind: "photobooth-bg" })
+
   const { color, setColor } = useColorInput()
+  const colorSelected = COLOR_BACKGROUND_OPTION.id === selected.id
+  const colorShown = colorSelected ? (selected.color ?? color) : color
 
   return (
-    // The padding keeps focus rings from being clipped by a scrolling parent.
     <div
       role="group"
       aria-label="Background"
@@ -43,45 +54,63 @@ export function BackgroundPicker({
         className,
       )}
     >
-      {BACKGROUND_OPTIONS.map((option) => {
-        const isSelected = option.id === selected.id
-
-        if (option.mode === "color") {
-          // Once chosen, show the colour in use (in a group, the leader's).
-          const shown = isSelected ? (selected.color ?? color) : color
-          return (
-            <BackgroundTile
-              key={option.id}
-              label={option.label}
-              selected={isSelected}
-              disabled={disabled}
-              // The input on top is the control; this is only its picture.
-              tabIndex={-1}
-              aria-hidden
-              thumbnail={
-                <span className="grid size-full place-items-center" style={{ backgroundColor: shown }}>
-                  <span className="grid size-7 place-items-center rounded-full bg-white/90 text-neutral-900 shadow-sm">
-                    <PipetteIcon />
-                  </span>
-                </span>
-              }
-              overlay={
-                <input
-                  type="color"
-                  aria-label={`Colour background${isSelected ? " (selected)" : ""}`}
-                  value={shown}
-                  disabled={disabled}
-                  className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default"
-                  onClick={() => onSelect({ ...option, color: shown })}
-                  onChange={(e) => {
-                    setColor(e.target.value)
-                    onSelect({ ...option, color: e.target.value })
-                  }}
-                />
-              }
-            />
-          )
+      <BackgroundTile
+        label={ORIGIN_BACKGROUND_OPTION.label}
+        selected={ORIGIN_BACKGROUND_OPTION.id === selected.id}
+        disabled={disabled}
+        tabIndex={-1}
+        aria-hidden
+        onClick={() => onSelect(ORIGIN_BACKGROUND_OPTION)}
+        thumbnail={
+          <span className="grid size-full place-items-center bg-card text-muted-foreground">
+            <BanIcon className="size-6" />
+          </span>
         }
+      />
+
+      <BackgroundTile
+        label={COLOR_BACKGROUND_OPTION.label}
+        selected={colorSelected}
+        disabled={disabled}
+        tabIndex={-1}
+        aria-hidden
+        thumbnail={
+          <span
+            className="grid size-full place-items-center"
+            style={{ backgroundColor: colorShown }}
+          >
+            <span className="grid size-7 place-items-center rounded-full bg-white/90 text-neutral-900 shadow-sm">
+              <PipetteIcon />
+            </span>
+          </span>
+        }
+        overlay={
+          <input
+            type="color"
+            aria-label={`Colour background${colorSelected ? " (selected)" : ""}`}
+            value={colorShown}
+            disabled={disabled}
+            className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default"
+            onClick={() => onSelect({ ...COLOR_BACKGROUND_OPTION, color: colorShown })}
+            onChange={(e) => {
+              setColor(e.target.value)
+              onSelect({ ...COLOR_BACKGROUND_OPTION, color: e.target.value })
+            }}
+          />
+        }
+      />
+
+      {canAdd && (
+        <AddBackgroundTile
+          onAdded={(photo) => {
+            feed.prepend([photo])
+            onSelect(toBackground(photo))
+          }}
+        />
+      )}
+
+      {LOCAL_BACKGROUND_OPTIONS.map((option) => {
+        const isSelected = option.id === selected.id
 
         const unavailable = option.mode === "origin" && !allowNone
         return (
@@ -91,15 +120,7 @@ export function BackgroundPicker({
             selected={isSelected}
             disabled={disabled || unavailable}
             onClick={() => onSelect(option)}
-            thumbnail={
-              option.mode === "origin" ? (
-                <span className="grid size-full place-items-center bg-card text-muted-foreground">
-                  <BanIcon className="size-6" />
-                </span>
-              ) : (
-                <img src={option.imageUrl} alt="" className="size-full object-cover" />
-              )
-            }
+            thumbnail={<img src={option.imageUrl} alt="" className="size-full object-cover" />}
           />
         )
       })}
@@ -107,7 +128,6 @@ export function BackgroundPicker({
       <CloudBackgroundTiles
         selected={selected}
         disabled={disabled}
-        canAdd={canAdd}
         onSelect={onSelect}
       />
     </div>

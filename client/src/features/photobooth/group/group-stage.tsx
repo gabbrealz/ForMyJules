@@ -4,7 +4,7 @@ import { cn } from "cn"
 import { Spinner } from "#components/ui/spinner"
 
 import { drawBackdrop } from "../background/backdrop"
-import { getFilter, BACKGROUND_OPTIONS } from "../constants"
+import { getFilter, ORIGIN_BACKGROUND_OPTION } from "../constants"
 import { useBackdrop } from "../hooks/use-backdrop"
 import { AlphaUnpacker, drawFit, type PackSource } from "../rtc/alpha-pack"
 import type { RemotePreview } from "../rtc/use-peer-mesh"
@@ -94,7 +94,7 @@ export function GroupStage({
   const memberKey = members.map((member) => member.id).join(",")
   const layerKey = (state?.config.layerOrder ?? []).join(",")
   const scene = state?.config.scene ?? "separate-cells"
-  const backgroundMode = state?.config.backgroundMode ?? BACKGROUND_OPTIONS[0]
+  const backgroundMode = state?.config.backgroundMode ?? ORIGIN_BACKGROUND_OPTION
   const removeBackground = backgroundMode.mode !== "origin"
   // Behind the cutouts. It is drawn here, not sent: what travels and what a still holds is the
   // cutout alone.
