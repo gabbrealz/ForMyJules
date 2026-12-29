@@ -342,7 +342,7 @@ function StepperIndicator({
   )
 }
 
-const SEPARATOR_FILL_MS = 200
+const SEPARATOR_FILL_MS = 300
 
 function StepperSeparator({ className }: React.ComponentProps<"div">) {
   const { state, step } = useStepItem()
@@ -362,7 +362,7 @@ function StepperSeparator({ className }: React.ComponentProps<"div">) {
       data-state={state}
       style={
         {
-          "--fill-delay": `${Math.max(0, turn) * SEPARATOR_FILL_MS + 100}ms`,
+          "--fill-delay": `${Math.max(0, turn) * SEPARATOR_FILL_MS}ms`,
         } as React.CSSProperties
       }
       className={cn(
