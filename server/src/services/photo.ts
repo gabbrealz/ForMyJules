@@ -11,7 +11,7 @@ const isDuplicateKeyError = (err: unknown): boolean =>
 // What the API returns. Signed URLs are built here, per response; they are never stored.
 export type PhotoDto = Pick<IPhoto, 'kind' | 'w' | 'h' | 'thumbhash' | 'hasAlpha' | 'createdAt'> & {
   id: string;
-  label: string | null; // backgrounds only
+  label: string | null; // backgrounds and named stickers
   takenAt: Date | null;
   canEdit: boolean; // whether the requesting user may edit/delete this photo (drives the UI buttons)
   thumbUrl: string;
@@ -46,12 +46,15 @@ function toPhotoDto(photo: PhotoLike, canEdit: boolean): PhotoDto {
   };
 }
 
+// What a listing without a kind returns. Backgrounds, stickers and graphics have to be asked for.
+const GALLERY_KINDS: IPhoto['kind'][] = ['photo', 'photobooth'];
+
 /** One page, newest first. Cursor = _id of the last item of the previous page. */
 export async function listPhotos({ cursor, limit, kind }: ListPhotosQuery, actor: Actor) {
   const docs = await Photo.find({
     ...(cursor ? { _id: { $lt: new Types.ObjectId(cursor) } } : {}),
-    // Backgrounds are only listed when asked for, so they don't show up in the gallery.
-    ...(kind ? { kind } : { kind: { $ne: 'photobooth-bg' as const } }),
+    kind: kind ?? { $in: GALLERY_KINDS },
+    retiredAt: null, // also matches documents without the field
   })
     .select('photoId kind label w h thumbhash hasAlpha takenAt createdAt')
     .sort({ _id: -1 })
@@ -146,8 +149,8 @@ export async function createPhoto(ownerId: string, input: CreatePhotoInput): Pro
     const photo = await Photo.create({
       photoId: input.id,
       owner: new Types.ObjectId(ownerId),
-      kind: input.kind ?? (input.hasAlpha ? 'sticker' : 'photo'),
-      label: input.kind === 'photobooth-bg' ? input.label : undefined,
+      kind: input.kind ?? 'photo',
+      label: input.kind === 'photobooth-bg' || input.kind === 'sticker' ? input.label : undefined,
       w: input.w,
       h: input.h,
       origW: input.origW,
@@ -191,8 +194,8 @@ export type UpdatePhotoResult =
 export type DeletePhotoResult = { ok: true } | NotFound;
 
 /**
- * Changes kind, label and/or takenAt (a null takenAt clears it). Only a background has a label, and
- * a background's kind is fixed.
+ * Changes kind, label and/or takenAt (a null takenAt clears it). Only a background can be relabelled,
+ * a background's kind is fixed, and only a transparent image can become a sticker.
  */
 export async function updatePhoto(photoId: string, input: UpdatePhotoInput): Promise<UpdatePhotoResult> {
   const $set: { kind?: IPhoto['kind']; label?: string; takenAt?: Date } = {};
@@ -210,10 +213,14 @@ export async function updatePhoto(photoId: string, input: UpdatePhotoInput): Pro
     input.label !== undefined
       ? { kind: 'photobooth-bg' as const }
       : input.kind !== undefined
-        ? { kind: { $ne: 'photobooth-bg' as const } }
+        ? {
+            kind: { $ne: 'photobooth-bg' as const },
+            ...(input.kind === 'sticker' ? { hasAlpha: true } : {}),
+          }
         : {};
 
-  const doc = await Photo.findOneAndUpdate({ photoId, ...rule }, update, {
+  // A retired sticker can't be edited.
+  const doc = await Photo.findOneAndUpdate({ photoId, retiredAt: null, ...rule }, update, {
     new: true,
     runValidators: true,
   }).lean();
@@ -226,15 +233,49 @@ export async function updatePhoto(photoId: string, input: UpdatePhotoInput): Pro
 }
 
 /**
- * Deletes the photo's record, then its two Cloudinary assets.
+ * Whether a saved scrapbook page uses this sticker. Pages aren't saved on the server yet, so nothing
+ * does. The scrapbook's page storage fills this in.
+ */
+export async function isStickerInUse(_photoId: string): Promise<boolean> {
+  return false;
+}
+
+/**
+ * For the scrapbook: call after a page save or delete with the stickers it dropped. Removes each
+ * retired one that no page uses any more.
+ */
+export async function releaseStickers(photoIds: string[]): Promise<void> {
+  for (const photoId of new Set(photoIds)) {
+    if (!(await isStickerInUse(photoId))) await removePhoto(photoId, true);
+  }
+}
+
+/** A sticker in use is only retired (hidden, files kept). Everything else is removed. */
+export async function deletePhoto(photoId: string): Promise<DeletePhotoResult> {
+  if (await isStickerInUse(photoId)) {
+    const { matchedCount } = await Photo.updateOne(
+      { photoId, kind: 'sticker', retiredAt: null },
+      { $set: { retiredAt: new Date() } },
+    );
+    return matchedCount ? { ok: true } : { ok: false, reason: 'not_found' };
+  }
+
+  return (await removePhoto(photoId)) ? { ok: true } : { ok: false, reason: 'not_found' };
+}
+
+/**
+ * Deletes the photo's record, then its two Cloudinary assets. Returns false if there was no record.
  *
  * The database row goes first because it is what the app lists: once it is gone the photo is gone
  * for everyone. If the Cloudinary cleanup then fails, the delete still succeeds for the user and
  * the orphaned public IDs are logged, the same way a failed insert is handled.
  */
-export async function deletePhoto(photoId: string): Promise<DeletePhotoResult> {
-  const doc = await Photo.findOneAndDelete({ photoId }).lean();
-  if (!doc) return { ok: false, reason: 'not_found' };
+async function removePhoto(photoId: string, retiredStickerOnly = false): Promise<boolean> {
+  const doc = await Photo.findOneAndDelete({
+    photoId,
+    ...(retiredStickerOnly ? { kind: 'sticker' as const, retiredAt: { $ne: null } } : {}),
+  }).lean();
+  if (!doc) return false;
 
   const publicIds = VARIANTS.map((variant) => publicIdFor(photoId, variant));
 
@@ -269,5 +310,5 @@ export async function deletePhoto(photoId: string): Promise<DeletePhotoResult> {
     );
   }
 
-  return { ok: true };
+  return true;
 }

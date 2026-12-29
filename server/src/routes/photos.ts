@@ -18,7 +18,7 @@ router.use(requireAuth);
 // Writing (create / edit / delete) needs admin or partner, and applies to any photo.
 
 // GET /api/photos?cursor=<id>&limit=40&kind=photo|photobooth|graphic|sticker|photobooth-bg
-// Without a kind, everything except backgrounds.
+// Without a kind, only photo and photobooth. Retired stickers are never listed.
 // -> { photos: [{ id, kind, label, w, h, thumbhash, hasAlpha, takenAt, createdAt, thumbUrl, fullUrl }], nextCursor }
 router.get('/', validate('query', listPhotosQuerySchema), photosController.listPhotos);
 

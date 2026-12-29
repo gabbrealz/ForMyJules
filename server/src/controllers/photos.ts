@@ -42,7 +42,7 @@ export const updatePhoto: RequestHandler<{ id: string }> = async (req, res) => {
   if (!result.ok) {
     if (result.reason === 'invalid_change') {
       res.status(422).json({
-        error: "Only backgrounds have a label, and a background's kind can't be changed",
+        error: "Only backgrounds can be relabelled, a background's kind can't be changed, and a sticker needs transparency",
         code: 'invalid_change',
       });
       return;

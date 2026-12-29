@@ -29,8 +29,8 @@ const thumbhashSchema = z
 export const createPhotoSchema = z
   .object({
   id: z.string().regex(PHOTO_ID_REGEX, 'Invalid photo id'), // the id returned by /uploads/sign
-  kind: z.enum(PHOTO_KINDS).optional(), // defaults to "sticker" if hasAlpha, else "photo"
-  label: labelSchema.optional(), // required for a background, ignored otherwise
+  kind: z.enum(PHOTO_KINDS).optional(), // defaults to "photo"
+  label: labelSchema.optional(), // required for a background, optional for a sticker, ignored otherwise
   w: dimension, // stored dimensions, orientation applied
   h: dimension,
   origW: dimension,
@@ -45,6 +45,9 @@ export const createPhotoSchema = z
     .transform((value) => (value ? new Date(value) : undefined)),
   })
   .superRefine((value, ctx) => {
+    if (value.kind === 'sticker' && !value.hasAlpha) {
+      ctx.addIssue({ code: 'custom', path: ['hasAlpha'], message: 'A sticker needs transparency' });
+    }
     if (value.kind !== 'photobooth-bg') return;
     if (!value.label) {
       ctx.addIssue({ code: 'custom', path: ['label'], message: 'A background needs a label' });

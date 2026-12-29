@@ -9,7 +9,7 @@ export interface IPhoto {
   photoId: string; // the id from /uploads/sign; Cloudinary public IDs are photos/{photoId}/full|thumb
   owner: Types.ObjectId;
   kind: PhotoKind;
-  label?: string; // the name of a custom background; unset for every other kind
+  label?: string; // the name of a custom background or (optionally) a sticker; unset otherwise
   w: number; // stored dimensions, orientation applied
   h: number;
   origW: number;
@@ -22,6 +22,7 @@ export interface IPhoto {
   fullBytes: number;
   thumbBytes: number;
   takenAt?: Date;
+  retiredAt?: Date; // a deleted sticker whose files are kept because a scrapbook page uses it
   createdAt: Date;
   updatedAt: Date;
 }
@@ -47,6 +48,7 @@ const photoSchema = new Schema<IPhoto>(
     fullBytes: positiveInt,
     thumbBytes: positiveInt,
     takenAt: { type: Date },
+    retiredAt: { type: Date },
   },
   { timestamps: true },
 );
