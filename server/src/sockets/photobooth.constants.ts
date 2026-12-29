@@ -34,7 +34,7 @@ export const BOOTH_LAYOUT_SHOTS: Record<BoothLayoutId, number> = {
 
 export const BOOTH_MAX_SHOTS = Math.max(...Object.values(BOOTH_LAYOUT_SHOTS));
 
-export const BOOTH_FILTER_IDS = ['none', 'mono', 'sepia', 'vintage', 'vivid', 'cinematic'] as const;
+export const BOOTH_FILTER_IDS = ['none', 'mono', 'sepia', 'vintage', 'vivid', 'cinematic', 'cool-blue', 'emerald', 'rose tint'] as const;
 
 export const BOOTH_INTERVAL_IDS = ['three', 'five', 'seven', 'nine'] as const;
 export type BoothIntervalId = (typeof BOOTH_INTERVAL_IDS)[number];
