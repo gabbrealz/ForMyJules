@@ -342,13 +342,29 @@ function StepperIndicator({
   )
 }
 
+const SEPARATOR_FILL_MS = 200
+
 function StepperSeparator({ className }: React.ComponentProps<"div">) {
-  const { state } = useStepItem()
+  const { state, step } = useStepItem()
+  const { activeStep } = useStepper()
+  const [move, setMove] = useState({ from: activeStep, to: activeStep })
+
+  if (move.to !== activeStep) {
+    setMove({ from: move.to, to: activeStep })
+  }
+
+  // Connectors wait their turn, counting from the end the movement starts at.
+  const turn = move.to > move.from ? step - move.from : move.from - 1 - step
 
   return (
     <div
       data-slot="stepper-separator"
       data-state={state}
+      style={
+        {
+          "--fill-delay": `${Math.max(0, turn) * SEPARATOR_FILL_MS + 100}ms`,
+        } as React.CSSProperties
+      }
       className={cn(
         "bg-muted rounded-sm m-0.5 group-data-[orientation=horizontal]/stepper-nav:h-0.5 group-data-[orientation=horizontal]/stepper-nav:flex-1 group-data-[orientation=vertical]/stepper-nav:h-12 group-data-[orientation=vertical]/stepper-nav:w-0.5",
         className
