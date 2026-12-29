@@ -95,7 +95,7 @@ export function AddBackgroundTile({
       <DialogTrigger
         render={
           <BackgroundTile
-            label="Add Background"
+            label="Add New"
             disabled={disabled}
             thumbnail={
               <span className="grid size-full place-items-center rounded-sm border-2 border-dashed border-field-border">
@@ -183,7 +183,7 @@ export function AddBackgroundTile({
           <DialogFooter>
             <Button type="submit" hasRipple={true} disabled={!file || !label.trim() || uploading}>
               {uploading && <Spinner />}
-              {uploading ? "Adding background…" : "Add background"}
+              {uploading ? "Adding Background…" : "Add Background"}
             </Button>
             <Button
               type="button"
