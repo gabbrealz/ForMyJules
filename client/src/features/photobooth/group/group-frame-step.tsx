@@ -162,9 +162,7 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
     () => () => {
       abortRef.current?.abort()
       window.clearTimeout(colorTimer.current)
-    },
-    [],
-  )
+  }, [])
 
   // Works for everyone, guests included: it never touches the server.
   const download = async () => {
@@ -252,9 +250,8 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
                   onClick={() => changeColor(value)}
                   style={{ backgroundColor: value }}
                   className={cn(
-                    "size-9 rounded-full border-2 border-border transition-transform hover:scale-110 disabled:pointer-events-none",
-                    color.toLowerCase() === value &&
-                      "ring-2 ring-primary ring-offset-2 ring-offset-background",
+                    "nth-1:rounded-tl-md nth-3:rounded-tr-md nth-7:rounded-bl-md nth-9:rounded-br-md",
+                    "aspect-40/10 border-2 border-border transition-[border] hover:border-primary disabled:pointer-events-none disabled:opacity-50",
                   )}
                 />
               ))}
