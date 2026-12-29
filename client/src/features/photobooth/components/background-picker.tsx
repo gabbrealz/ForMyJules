@@ -16,6 +16,8 @@ import { CloudBackgroundTiles } from "./cloud-background-tiles"
 
 import { usePhotoFeed } from "#features/photos"
 
+const PAGE_SIZE = 8
+
 /**
  * The background choices of step 2, solo and group: the built-in ones, then the uploads, as a grid
  * that fits as many equal columns as its width allows.
@@ -39,7 +41,7 @@ export function BackgroundPicker({
   allowNone?: boolean
   onSelect: (background: PhotoBackgroundMode) => void
 }) {
-  const feed = usePhotoFeed({ kind: "photobooth-bg" })
+  const feed = usePhotoFeed({ kind: "photobooth-bg", pageSize: PAGE_SIZE })
 
   const { color, setColor } = useColorInput()
   const colorSelected = COLOR_BACKGROUND_OPTION.id === selected.id
@@ -50,7 +52,7 @@ export function BackgroundPicker({
       role="group"
       aria-label="Background"
       className={cn(
-        "grid auto-rows-max grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] content-start gap-2 p-1",
+        "grid auto-rows-max grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] content-start gap-2 p-1",
         className,
       )}
     >
@@ -126,7 +128,9 @@ export function BackgroundPicker({
       })}
 
       <CloudBackgroundTiles
+        feed={feed}
         selected={selected}
+        fallback={allowNone ? ORIGIN_BACKGROUND_OPTION : LOCAL_BACKGROUND_OPTIONS[0]}
         disabled={disabled}
         onSelect={onSelect}
       />
