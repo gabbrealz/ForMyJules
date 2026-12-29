@@ -13,6 +13,7 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from "#components/ui/alert-dialog"
+import { toast } from "#components/ui/toast"
 
 import type { Photo, GalleryMode } from "../types.ts"
 import { UploadPhotosButton } from "./upload-photos-button.tsx"
@@ -24,7 +25,8 @@ interface GalleryToolbarProps {
   galleryMode: GalleryMode
   setGalleryMode: (v: GalleryMode) => void
   selectedState: [Photo[], Dispatch<SetStateAction<Photo[]>>]
-  onDelete: (photos: Photo[]) => Promise<void>
+  /** Resolves when the whole batch is done, with the photos that couldn't be deleted. */
+  onDelete: (photos: Photo[]) => Promise<Photo[]>
   canUpload: boolean
   onUploaded?: (photos: Photo[]) => void
 }
@@ -47,15 +49,21 @@ export function GalleryToolbar({
     setConfirmOpen(false)
     setDeleting(true)
 
+    const total = selected.length
     try {
-      await onDelete(selected)
-    }
-    catch (err) {
-      
+      const failed = await onDelete(selected)
+      // What failed stays selected, so pressing Delete again retries it.
+      setSelected(failed)
+      if (failed.length > 0) {
+        toast.add({
+          type: "error",
+          title: `Couldn't delete ${failed.length} of ${total} ${total === 1 ? "photo" : "photos"}`,
+          description: "They're still selected. Try again in a moment.",
+        })
+      }
     }
     finally {
       setDeleting(false)
-      setSelected([])
     }
   }
 
@@ -90,6 +98,7 @@ export function GalleryToolbar({
             hasRipple={true}
             onClick={() => setConfirmOpen(true)}
             disabled={selected.length === 0 || deleting}
+            aria-busy={deleting}
           >
             { !deleting ? (
               <><Trash2Icon /> Delete</>

@@ -5,6 +5,9 @@ import { GalleryToolbar, PhotoGallery, usePhotoFeed, type Photo, type GalleryMod
 import { usePageTitle } from "#hooks/use-page-title"
 import { PageShell } from "#layouts/page-shell"
 
+/** How many delete requests run at the same time in a bulk delete. */
+const DELETE_CONCURRENCY = 3
+
 export default function Gallery() {
   usePageTitle("Gallery")
   const [galleryMode, setGalleryMode] = useState<GalleryMode>("viewing")
@@ -23,6 +26,24 @@ export default function Gallery() {
     if (galleryMode === "viewing") setSelected([])
   }, [galleryMode])
 
+  /** Resolves once every request has finished, with the photos that couldn't be deleted. */
+  const removeMany = async (photos: Photo[]) => {
+    const failed: Photo[] = []
+    let next = 0
+    const worker = async () => {
+      while (next < photos.length) {
+        const photo = photos[next++]
+        try {
+          await remove(photo.id)
+        } catch {
+          failed.push(photo)
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(DELETE_CONCURRENCY, photos.length) }, worker))
+    return failed
+  }
+
   return (
     <PageShell title="Gallery" subtitle="Where our memories are frozen in time.">
       {canManage && (
@@ -30,7 +51,7 @@ export default function Gallery() {
           galleryMode={mode}
           setGalleryMode={setGalleryMode}
           selectedState={selectedState}
-          onDelete={(photos: Photo[]) => Promise.resolve(photos.forEach(photo => remove(photo.id)))}
+          onDelete={removeMany}
           canUpload={canManage}
           onUploaded={feed.prepend}
         />
