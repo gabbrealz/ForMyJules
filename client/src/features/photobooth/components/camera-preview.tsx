@@ -107,7 +107,7 @@ export function CameraPreview({
     <div
       style={backgroundStyle}
       className={cn(
-        "relative aspect-4/3 w-full overflow-hidden rounded-xl border shadow-lg",
+        "relative aspect-4/3 w-full overflow-hidden rounded-xl border shadow-lg bg-black",
         className,
       )}
     >
