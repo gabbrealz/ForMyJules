@@ -12,7 +12,7 @@ export type UploadPhotoOptions = {
    * data it carries is kept.
    */
   compress?: boolean
-  /** Overrides the server default ("sticker" if the image has transparency, otherwise "photo"). */
+  /** Overrides the server default, "photo". Stickers must be uploaded as "sticker". */
   kind?: PhotoKind
   /** The backdrop's name. Required when `kind` is "photobooth-bg". */
   label?: string
