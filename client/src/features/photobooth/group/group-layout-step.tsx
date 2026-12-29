@@ -17,8 +17,8 @@ import { GroupRoster } from "./group-roster"
 import { WaitingForLeader } from "./waiting-for-leader"
 
 /**
- * Step 1 of the group flow. Everyone sees the leader's choice as they make it; only the leader can
- * change it. The solo ChooseLayoutStep is untouched.
+ * Step 1 of the group flow. Anyone can change the layout and everyone sees it at once; only the
+ * leader moves on. The solo ChooseLayoutStep is untouched.
  */
 export function GroupLayoutStep({ onExit }: { onExit: () => void }) {
   const { state, isLeader, denied, actions } = useBoothSessionContext()
@@ -31,10 +31,7 @@ export function GroupLayoutStep({ onExit }: { onExit: () => void }) {
     <Card className="@container">
       <GroupStepCardHeader
         title="Choose a Layout"
-        description={isLeader
-          ? "The layout decides how many photos you'll take together."
-          : "The leader is choosing the layout."
-        }
+        description="The layout decides how many photos you'll take together."
         onExit={onExit}
       />
       <CardContent className="flex flex-col gap-4">
@@ -50,10 +47,8 @@ export function GroupLayoutStep({ onExit }: { onExit: () => void }) {
                 variant={selected ? "default" : "outline"}
                 hasRipple={true}
                 aria-pressed={selected}
-                // Disabled, not hidden: the others still see which one is chosen.
-                disabled={!isLeader}
                 onClick={() => actions.setConfig({ layoutId: layout.id })}
-                className="h-auto flex-col gap-2 py-4 disabled:opacity-100"
+                className="h-auto flex-col gap-2 py-4"
               >
                 <FramePreview layout={layout} />
                 <span className="font-heading text-base font-bold">
@@ -78,7 +73,7 @@ export function GroupLayoutStep({ onExit }: { onExit: () => void }) {
         {isLeader ? (
           <StepActions onNext={() => actions.go(2)} nextDisabled={!layoutId} />
         ) : (
-          <WaitingForLeader what="to pick a layout" />
+          <WaitingForLeader what="to continue" />
         )}
       </CardFooter>
     </Card>

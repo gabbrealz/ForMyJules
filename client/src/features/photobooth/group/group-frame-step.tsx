@@ -45,7 +45,7 @@ import { useGroupFrameImages } from "../hooks/use-group-frame-images.ts"
 const FRAME_SHADOW =
   "0 0 0 1px rgba(128, 128, 128, 0.15), 0 0 24px 4px rgba(0, 0, 0, 0.33)"
 const FOOTER_BUTTON_CLASS = cn(STEP_BUTTON_CLASS, "w-full sm:w-auto")
-/** The leader's colour picker fires on every drag step: send the colour once it settles. */
+/** A colour picker fires on every drag step: send the colour once it settles. */
 const COLOR_SEND_DELAY_MS = 150
 
 function describeUploadError(error: unknown): string {
@@ -65,9 +65,9 @@ function describeUploadError(error: unknown): string {
 }
 
 /**
- * Step 4 of the group flow. Every screen draws the same frame from everyone's stills, in the
- * colour the leader picks. Only one person saves it to the gallery (the first admin or partner to
- * press Save); anyone can download it.
+ * Step 4 of the group flow. Every screen draws the same frame from everyone's stills, in a colour
+ * anyone can change. Only one person saves it to the gallery (the first admin or partner to press
+ * Save); anyone can download it.
  */
 export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit: () => void }) {
   const navigate = useNavigate()
@@ -87,9 +87,10 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
   const layout = LAYOUTS.find((candidate) => candidate.id === state?.config.layoutId)
   const scene = state?.config.scene ?? "one-scene"
   const serverColor = state?.config.frameColor ?? "#ffffff"
-  const color = isLeader && pendingColor ? pendingColor : serverColor
   const final = state?.final ?? null
   const saveStatus = final?.save.status ?? "none"
+  // Once someone is saving, the colour is settled, whatever I was about to send.
+  const color = saveStatus === "none" && pendingColor ? pendingColor : serverColor
   const savedBy = state?.members.find((member) => member.id === final?.save.by)
 
   const total = layout?.shots ?? 0
@@ -113,21 +114,19 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [images, layout, scene, serverColor, backdrop, filter, rosterIds.join(","), layerOrder.join(",")])
 
-  // Once the server shows my colour, stop overriding it.
+  // The server's colour changed (mine arrived, or someone else picked one): show it, unless I still
+  // have a choice waiting to be sent.
   useEffect(() => {
-    if (pendingColor !== null && pendingColor === serverColor) {
-      setPendingColor(null)
-    }
-  }, [pendingColor, serverColor])
+    if (colorTimer.current === undefined) setPendingColor(null)
+  }, [serverColor])
 
   const changeColor = (value: string) => {
-    if (!isLeader) return
     setPendingColor(value)
     window.clearTimeout(colorTimer.current)
-    colorTimer.current = window.setTimeout(
-      () => actions.setConfig({ frameColor: value }),
-      COLOR_SEND_DELAY_MS,
-    )
+    colorTimer.current = window.setTimeout(() => {
+      colorTimer.current = undefined
+      actions.setConfig({ frameColor: value })
+    }, COLOR_SEND_DELAY_MS)
   }
 
   // I pressed Save and the server gave me the claim: upload what is on screen, then report back.
@@ -203,17 +202,14 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
   const isSaving = saveStatus === "saving"
   const savingByMe = isSaving && final?.save.by === me
   const isDone = saveStatus === "saved"
-  const controlsLocked = !isLeader || isSaving || isDone
+  const controlsLocked = isSaving || isDone
   const error = localError ?? describeDenied(denied, ["save-claim", "new-round", "go"])
 
   return (
     <Card className="@container">
       <GroupStepCardHeader
         title="Pick a Frame"
-        description={isLeader
-          ? "Choose the frame colour for everyone, then save it to the gallery or download it."
-          : "The leader chooses the frame colour. Anyone can save or download it."
-        }
+        description="Choose the frame colour for everyone, then save it to the gallery or download it."
         onExit={onExit}
       />
       <CardContent className="grid gap-6 md:grid-cols-2">
@@ -256,16 +252,14 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
                 />
               ))}
             </div>
-            {isLeader && (
-              <input
-                type="color"
-                aria-label="Pick a frame colour"
-                value={color}
-                disabled={controlsLocked}
-                onChange={(event) => changeColor(event.target.value)}
-                className="h-10 w-1/3 cursor-pointer rounded-sm border bg-background p-1 disabled:cursor-not-allowed disabled:opacity-50"
-              />
-            )}
+            <input
+              type="color"
+              aria-label="Pick a frame colour"
+              value={color}
+              disabled={controlsLocked}
+              onChange={(event) => changeColor(event.target.value)}
+              className="h-10 w-1/3 cursor-pointer rounded-sm border bg-background p-1 disabled:cursor-not-allowed disabled:opacity-50"
+            />
           </Field>
 
           {!canSave && (

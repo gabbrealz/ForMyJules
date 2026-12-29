@@ -37,7 +37,7 @@ export type BoothDenied = {
 export type BoothActions = {
   /** Leader: leave the lobby for step 1 (needs 2 people). */
   begin: () => void
-  /** Leader: change layout, experience or frame colour. */
+  /** Everyone: change layout, experience or frame colour. */
   setConfig: (patch: BoothConfigPatch) => void
   /** Leader: move to another step. */
   go: (step: BoothStep) => void

@@ -38,8 +38,8 @@ const SCENES: { id: BoothScene; name: string; hint: string }[] = [
 ]
 
 /**
- * Step 2 of the group flow. Each person checks their own camera; the leader's choices are shown to
- * everyone as they are made, so what you see is what the group will get.
+ * Step 2 of the group flow. Each person checks their own camera. Anyone can change the settings and
+ * everyone sees them at once, so what you see is what the group will get. Only the leader moves on.
  */
 export function GroupExperienceStep({
   camera,
@@ -88,10 +88,7 @@ export function GroupExperienceStep({
     <Card className="@container/step">
       <GroupStepCardHeader
         title="Configure the Experience"
-        description={isLeader
-          ? "Pick a scene, a filter and how long to wait between photos."
-          : "The leader is setting up the photos. Check that your camera looks right."
-        }
+        description="Pick a scene, a filter and how long to wait between photos."
         onExit={onExit}
       />
       <CardContent className="flex flex-col gap-6">
@@ -138,9 +135,8 @@ export function GroupExperienceStep({
                         variant={selected ? "default" : "outline"}
                         hasRipple={true}
                         aria-pressed={selected}
-                        disabled={!isLeader}
                         onClick={() => actions.setConfig({ scene: scene.id })}
-                        className="text-xs disabled:opacity-100 sm:text-sm"
+                        className="text-xs sm:text-sm"
                       >
                         {scene.name}
                       </Button>
@@ -168,32 +164,28 @@ export function GroupExperienceStep({
                           {member.name}
                           {member.id === me && " (you)"}
                         </span>
-                        {isLeader && (
-                          <>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="secondary"
-                              className="size-8 px-0 has-[>svg]:px-0"
-                              aria-label={`Move ${member.name} ${together ? "towards the back" : "left"}`}
-                              disabled={index === 0}
-                              onClick={() => moveMember(index, -1)}
-                            >
-                              <ArrowUpIcon />
-                            </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="secondary"
-                              className="size-8 px-0 has-[>svg]:px-0"
-                              aria-label={`Move ${member.name} ${together ? "towards the front" : "right"}`}
-                              disabled={index === ordered.length - 1}
-                              onClick={() => moveMember(index, 1)}
-                            >
-                              <ArrowDownIcon />
-                            </Button>
-                          </>
-                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="size-8 px-0 has-[>svg]:px-0"
+                          aria-label={`Move ${member.name} ${together ? "towards the back" : "left"}`}
+                          disabled={index === 0}
+                          onClick={() => moveMember(index, -1)}
+                        >
+                          <ArrowUpIcon />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          className="size-8 px-0 has-[>svg]:px-0"
+                          aria-label={`Move ${member.name} ${together ? "towards the front" : "right"}`}
+                          disabled={index === ordered.length - 1}
+                          onClick={() => moveMember(index, 1)}
+                        >
+                          <ArrowDownIcon />
+                        </Button>
                       </li>
                     ))}
                   </ol>
@@ -213,9 +205,8 @@ export function GroupExperienceStep({
                         variant={selected ? "default" : "outline"}
                         hasRipple={true}
                         aria-pressed={selected}
-                        disabled={!isLeader}
                         onClick={() => actions.setConfig({ filterId: filter.id })}
-                        className="text-xs disabled:opacity-100 sm:text-sm"
+                        className="text-xs sm:text-sm"
                       >
                         {filter.name}
                       </Button>
@@ -237,11 +228,10 @@ export function GroupExperienceStep({
                         variant={selected ? "default" : "outline"}
                         hasRipple={true}
                         aria-pressed={selected}
-                        disabled={!isLeader}
                         onClick={() =>
                           actions.setConfig({ intervalId: interval.id })
                         }
-                        className="flex-1 text-xs disabled:opacity-100 sm:text-sm"
+                        className="flex-1 text-xs sm:text-sm"
                       >
                         {interval.seconds}s
                       </Button>
@@ -260,8 +250,6 @@ export function GroupExperienceStep({
                     // Stacked, the list scrolls by itself so Back and Next stay close.
                     className="max-h-[50svh] overflow-y-auto rounded-lg border p-2 @lg/step:max-h-none @lg/step:overflow-visible @lg/step:border-0 @lg/step:p-1"
                     selected={config.backgroundMode}
-                    disabled={!isLeader}
-                    canAdd={isLeader}
                     allowNone={!together}
                     onSelect={(backgroundMode) => actions.setConfig({ backgroundMode })}
                   />

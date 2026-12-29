@@ -32,6 +32,7 @@ import type {
 // Rules, from the plan:
 // - Members are kept in join order. The leader is the earliest-joined ACTIVE member.
 // - Joining while a round is in progress puts you in 'waiting' until the round ends.
+// - Any active member may change the config. Only the leader moves between steps and runs the round.
 // - The session starts in a lobby. The leader moves the group out of it with `begin`, which needs
 //   at least 2 people. Config, `go` and `start` are refused while in the lobby.
 // - Everyone present leaving resets the session, back to the lobby.
@@ -261,15 +262,17 @@ export class BoothSession {
     return OK;
   }
 
+  /** Any active member. When two change the same thing, the last one wins. */
   patchConfig(id: number, patch: BoothConfigPatchInput): Result {
-    const leader = this.requireLeader(id);
-    if (!leader.ok) return leader;
+    if (!this.isActiveMember(id)) return deny('not_member');
     if (this.phase === 'lobby') return deny('in_lobby');
 
     // Once the countdown has started only the frame colour may change, and only at the frame step.
     if (this.round !== null) {
       const frameColourOnly = Object.keys(patch).every((key) => key === 'frameColor');
       if (!frameColourOnly || this.round.status !== 'complete') return deny('locked');
+      // The picture being saved, or already saved, must stay what everyone sees.
+      if (this.final && this.final.save.status !== 'none') return deny('locked');
     }
 
     const next: BoothConfig = { ...this.config, ...patch };
@@ -282,6 +285,7 @@ export class BoothSession {
           : ONE_SCENE_FALLBACK_BACKGROUND;
     }
 
+    // Anyone's stale screen can send a layer order, so only active members stay in it.
     if (patch.layerOrder) {
       const active = new Set(this.members.filter((m) => m.status === "active").map((m) => m.id))
       next.layerOrder = [...new Set(patch.layerOrder)].filter((id) => active.has(id))

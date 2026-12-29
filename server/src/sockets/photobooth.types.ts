@@ -39,7 +39,7 @@ export interface BoothConfig {
   /**
    * Member ids in the leader's order: back to front in a shared scene, left to right in separate
    * cells. Anyone missing from it (joined later) goes after the others, in join order, so an
-   * empty list means plain join order. Only changeable before the countdown starts.
+   * empty list means plain join order. Anyone active may change it before the countdown starts.
    */
   layerOrder: number[];
   /** Interval id from the client's INTERVALS ('three' | 'five' | 'seven' | 'nine'). */
@@ -170,10 +170,11 @@ export type BoothClientMessage =
   /** Clock sync. `c` is the client's own clock when sending; it is echoed back. */
   | { f: 'booth'; t: 'sync'; c: number }
   | { f: 'booth'; t: 'ready'; ready: boolean }
+  /** Any active member. */
+  | { f: 'booth'; t: 'config'; patch: BoothConfigPatch }
   // Leader only from here, except where noted.
   /** Leaves the lobby for step 1. Refused with 'too_few' unless at least 2 people are present. */
   | { f: 'booth'; t: 'begin' }
-  | { f: 'booth'; t: 'config'; patch: BoothConfigPatch }
   | { f: 'booth'; t: 'go'; step: BoothStep }
   | { f: 'booth'; t: 'start' }
   | { f: 'booth'; t: 'stop' }
