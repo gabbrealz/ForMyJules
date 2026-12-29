@@ -152,7 +152,6 @@ export function AddBackgroundTile({
                 type="button"
                 variant={file ? "outline" : "default"}
                 size="lg"
-                hasRipple={true}
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
               >
@@ -165,9 +164,10 @@ export function AddBackgroundTile({
               <FieldLabel htmlFor="background-label">Name</FieldLabel>
               <Input
                 id="background-label"
+                className="bg-background"
                 value={label}
                 maxLength={MAX_LABEL_LENGTH}
-                placeholder="Background Label"
+                placeholder="Enter background name"
                 disabled={uploading}
                 onChange={(e) => setLabel(e.target.value)}
               />
