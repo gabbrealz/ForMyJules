@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react"
 import { useNavigate } from "react-router-dom"
 import { cn } from "cn"
 import {
@@ -31,7 +38,9 @@ import { Spinner } from "#components/ui/spinner"
 import { canManagePhotos, useRequiredUser } from "#features/auth"
 import { uploadPhoto } from "#features/photos"
 import {
+  createLocalPlacement,
   LOCAL_STICKERS,
+  StickerEditor,
   useStickerImages,
   type Placement,
 } from "#features/stickers"
@@ -54,25 +63,13 @@ const FOOTER_BUTTON_CLASS = cn(STEP_BUTTON_CLASS, "w-full sm:w-auto")
 /** How long the copy button shows its "copied" check. */
 const COPIED_RESET_MS = 1500
 
-// TEMPORARY: one fixed sticker to test drawing, until the editor exists.
-const TEST_PLACEMENTS: Placement[] = [
-  {
-    id: "test",
-    source: "local",
-    stickerId: LOCAL_STICKERS[0].id,
-    imageUrl: LOCAL_STICKERS[0].imageUrl,
-    x: 0.8,
-    y: 0.2,
-    width: 0.25,
-    aspect: LOCAL_STICKERS[0].aspect,
-    rotation: -15,
-  },
-]
-
 type PickFrameStepProps = {
   layout: PhotoLayout
   /** Captured photos as data URLs, in layout order. */
   photos: string[]
+  /** Held by the parent so they survive Back and a retake. */
+  placements: Placement[]
+  onPlacementsChange: Dispatch<SetStateAction<Placement[]>>
   onBack: () => void
   /** Called after a successful save, when the person wants another round. */
   onStartOver: () => void
@@ -118,6 +115,8 @@ async function copyText(text: string): Promise<boolean> {
 export function PickFrameStep({
   layout,
   photos,
+  placements,
+  onPlacementsChange,
   onBack,
   onStartOver,
 }: PickFrameStepProps) {
@@ -136,7 +135,19 @@ export function PickFrameStep({
   const [status, setStatus] = useState<UploadStatus>("idle")
   const [error, setError] = useState<string | null>(null)
 
-  const stickers = useStickerImages(TEST_PLACEMENTS)
+  const [stickerError, setStickerError] = useState<string | null>(null)
+
+  // A sticker that can't load is taken off, so it doesn't block saving.
+  const removeFailedSticker = useCallback(
+    (imageUrl: string) => {
+      onPlacementsChange((current) =>
+        current.filter((item) => item.imageUrl !== imageUrl)
+      )
+      setStickerError("Couldn't load a sticker, so it was removed.")
+    },
+    [onPlacementsChange]
+  )
+  const stickers = useStickerImages(placements, removeFailedSticker)
   const photosReady = images.length === layout.shots
   // Saving or downloading before the stickers load would leave them out.
   const ready = photosReady && stickers.ready
@@ -166,11 +177,11 @@ export function PickFrameStep({
     const canvas = canvasRef.current
     if (canvas && images.length) {
       renderFrame(canvas, layout, images, color, {
-        placements: TEST_PLACEMENTS,
+        placements,
         images: stickers.images,
       })
     }
-  }, [images, layout, color, stickers.images])
+  }, [images, layout, color, placements, stickers.images])
 
   // Cancel an in-flight upload if the person leaves the step.
   useEffect(() => () => abortRef.current?.abort(), [])
@@ -243,7 +254,7 @@ export function PickFrameStep({
 
       <CardContent className="grid gap-6 md:grid-cols-2">
         <div className="relative grid min-h-48 place-items-center rounded-xl border bg-muted p-5 sm:p-8">
-          {!ready && !error && !stickers.failed && <Spinner className="size-6" />}
+          {!ready && !error && <Spinner className="absolute size-6" />}
           <canvas
             ref={canvasRef}
             role="img"
@@ -254,9 +265,32 @@ export function PickFrameStep({
               !photosReady && "hidden",
             )}
           />
+          {photosReady && !controlsLocked && (
+            <StickerEditor
+              surfaceRef={canvasRef}
+              placements={placements}
+              onChange={onPlacementsChange}
+            />
+          )}
         </div>
 
         <FieldGroup>
+          {/* TEMPORARY: replaced by the sticker tray. */}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={controlsLocked}
+            onClick={() => {
+              setStickerError(null)
+              onPlacementsChange((current) => [
+                ...current,
+                createLocalPlacement(LOCAL_STICKERS[0]),
+              ])
+            }}
+          >
+            Add test sticker
+          </Button>
+
           <Field>
             <FieldLabel htmlFor="frame-color-hex">Frame colour</FieldLabel>
 
@@ -334,9 +368,7 @@ export function PickFrameStep({
           </Field>
 
           {error && <FieldError>{error}</FieldError>}
-          {stickers.failed && (
-            <FieldError>Couldn&apos;t load a sticker.</FieldError>
-          )}
+          {stickerError && <FieldError>{stickerError}</FieldError>}
         </FieldGroup>
       </CardContent>
 

@@ -23,13 +23,16 @@ function loadStickerImage(url: string) {
   return pending
 }
 
-/** The images for the placements, keyed by URL. `ready` once every one of them has loaded. */
-export function useStickerImages(placements: Placement[]) {
+/**
+ * The images for the placements, keyed by URL. `ready` once every one of them has loaded.
+ * `onError` must be stable; it gets the URL of an image that couldn't be loaded.
+ */
+export function useStickerImages(
+  placements: Placement[],
+  onError: (imageUrl: string) => void
+) {
   const [images, setImages] = useState<ReadonlyMap<string, HTMLImageElement>>(
     () => new Map()
-  )
-  const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(
-    () => new Set()
   )
 
   useEffect(() => {
@@ -46,19 +49,16 @@ export function useStickerImages(placements: Placement[]) {
           )
         })
         .catch(() => {
-          if (cancelled) return
-          setFailedUrls((current) => new Set(current).add(imageUrl))
+          if (!cancelled) onError(imageUrl)
         })
     }
 
     return () => {
       cancelled = true
     }
-  }, [placements])
+  }, [placements, onError])
 
   const ready = placements.every(({ imageUrl }) => images.has(imageUrl))
-  const failed =
-    !ready && placements.some(({ imageUrl }) => failedUrls.has(imageUrl))
 
-  return { images, ready, failed }
+  return { images, ready }
 }

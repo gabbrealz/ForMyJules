@@ -1,4 +1,6 @@
 export { LOCAL_STICKERS, type LocalSticker } from "./constants"
 export { drawStickers } from "./draw-stickers"
+export { createLocalPlacement } from "./placement"
+export { StickerEditor } from "./sticker-editor"
 export type { Placement } from "./types"
 export { useStickerImages } from "./use-sticker-images"

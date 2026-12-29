@@ -35,6 +35,7 @@ import {
   type PhotoLayout,
 } from "#features/photobooth"
 import { PageShell } from "#layouts/page-shell"
+import type { Placement } from "#features/stickers"
 
 import { usePreloadBackgroundRemoval } from "#features/photobooth"
 
@@ -121,6 +122,8 @@ function PhotoboothSteps({ setMode }: { setMode: (v: PhotoboothMode | null) => v
   const [layout, setLayout] = useState<PhotoLayout | null>(null)
   const [experience, setExperience] = useState<Experience>(DEFAULT_EXPERIENCE)
   const [photos, setPhotos] = useState<string[]>([])
+  // Kept through Back and a retake. Cleared on a layout change or a new round.
+  const [stickers, setStickers] = useState<Placement[]>([])
 
   // The camera only runs while a step needs it (configure + take photos),
   // and the same stream carries over between the two.
@@ -129,7 +132,10 @@ function PhotoboothSteps({ setMode }: { setMode: (v: PhotoboothMode | null) => v
   // Photos depend on the layout and the filter, so changing either discards them.
   const handleSelectLayout = useCallback(
     (next: PhotoLayout) => {
-      if (next.id !== layout?.id) setPhotos([])
+      if (next.id !== layout?.id) {
+        setPhotos([])
+        setStickers([])
+      }
       setLayout(next)
     },
     [layout],
@@ -150,6 +156,7 @@ function PhotoboothSteps({ setMode }: { setMode: (v: PhotoboothMode | null) => v
   // layout and experience are kept, so the next round is quick to set up.
   const handleStartOver = useCallback(() => {
     setPhotos([])
+    setStickers([])
     setStep(1)
   }, [])
 
@@ -232,6 +239,8 @@ function PhotoboothSteps({ setMode }: { setMode: (v: PhotoboothMode | null) => v
                 <PickFrameStep
                   layout={layout}
                   photos={photos}
+                  placements={stickers}
+                  onPlacementsChange={setStickers}
                   onBack={back}
                   onStartOver={handleStartOver}
                 />
