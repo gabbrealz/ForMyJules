@@ -1,3 +1,5 @@
+import { drawStickers, type Placement } from "#features/stickers"
+
 import { PHOTO_ASPECT } from "./constants"
 import type { PhotoLayout } from "./types"
 
@@ -63,7 +65,7 @@ export function loadPhotos(sources: string[]): Promise<HTMLImageElement[]> {
 
 /**
  * Draws the frame: a `color` background with the photos placed by
- * getFrameMetrics, square-cornered. Resizing the canvas clears it, so every
+ * getFrameMetrics, square-cornered, and any stickers on top. Resizing the canvas clears it, so every
  * call redraws from scratch.
  */
 export function renderFrame(
@@ -71,6 +73,10 @@ export function renderFrame(
   layout: PhotoLayout,
   images: HTMLImageElement[],
   color: string,
+  stickers?: {
+    placements: Placement[]
+    images: ReadonlyMap<string, HTMLImageElement>
+  },
 ) {
   const { width, height, cells } = getFrameMetrics(layout)
   canvas.width = width
@@ -87,6 +93,10 @@ export function renderFrame(
     const cell = cells[index]
     context.drawImage(image, cell.x, cell.y, cell.width, cell.height)
   })
+
+  if (stickers) {
+    drawStickers(context, stickers.placements, stickers.images, width, height)
+  }
 }
 
 /** Exports exactly what the canvas shows as a PNG file, ready for uploadPhoto. */

@@ -30,6 +30,11 @@ import {
 import { Spinner } from "#components/ui/spinner"
 import { canManagePhotos, useRequiredUser } from "#features/auth"
 import { uploadPhoto } from "#features/photos"
+import {
+  LOCAL_STICKERS,
+  useStickerImages,
+  type Placement,
+} from "#features/stickers"
 import { HttpError } from "#services/http-client"
 
 import { FRAME_COLORS } from "../constants"
@@ -48,6 +53,21 @@ const FOOTER_BUTTON_CLASS = cn(STEP_BUTTON_CLASS, "w-full sm:w-auto")
 
 /** How long the copy button shows its "copied" check. */
 const COPIED_RESET_MS = 1500
+
+// TEMPORARY: one fixed sticker to test drawing, until the editor exists.
+const TEST_PLACEMENTS: Placement[] = [
+  {
+    id: "test",
+    source: "local",
+    stickerId: LOCAL_STICKERS[0].id,
+    imageUrl: LOCAL_STICKERS[0].imageUrl,
+    x: 0.8,
+    y: 0.2,
+    width: 0.25,
+    aspect: LOCAL_STICKERS[0].aspect,
+    rotation: -15,
+  },
+]
 
 type PickFrameStepProps = {
   layout: PhotoLayout
@@ -116,7 +136,10 @@ export function PickFrameStep({
   const [status, setStatus] = useState<UploadStatus>("idle")
   const [error, setError] = useState<string | null>(null)
 
-  const ready = images.length === layout.shots
+  const stickers = useStickerImages(TEST_PLACEMENTS)
+  const photosReady = images.length === layout.shots
+  // Saving or downloading before the stickers load would leave them out.
+  const ready = photosReady && stickers.ready
   const isUploading = status === "uploading"
   const isDone = status === "done"
   const controlsLocked = isUploading || isDone
@@ -141,8 +164,13 @@ export function PickFrameStep({
   // drift apart.
   useEffect(() => {
     const canvas = canvasRef.current
-    if (canvas && images.length) renderFrame(canvas, layout, images, color)
-  }, [images, layout, color])
+    if (canvas && images.length) {
+      renderFrame(canvas, layout, images, color, {
+        placements: TEST_PLACEMENTS,
+        images: stickers.images,
+      })
+    }
+  }, [images, layout, color, stickers.images])
 
   // Cancel an in-flight upload if the person leaves the step.
   useEffect(() => () => abortRef.current?.abort(), [])
@@ -215,7 +243,7 @@ export function PickFrameStep({
 
       <CardContent className="grid gap-6 md:grid-cols-2">
         <div className="relative grid min-h-48 place-items-center rounded-xl border bg-muted p-5 sm:p-8">
-          {!ready && !error && <Spinner className="size-6" />}
+          {!ready && !error && !stickers.failed && <Spinner className="size-6" />}
           <canvas
             ref={canvasRef}
             role="img"
@@ -223,7 +251,7 @@ export function PickFrameStep({
             style={{ boxShadow: FRAME_SHADOW }}
             className={cn(
               "h-auto max-h-[60svh] w-auto max-w-full",
-              !ready && "hidden",
+              !photosReady && "hidden",
             )}
           />
         </div>
@@ -306,6 +334,9 @@ export function PickFrameStep({
           </Field>
 
           {error && <FieldError>{error}</FieldError>}
+          {stickers.failed && (
+            <FieldError>Couldn&apos;t load a sticker.</FieldError>
+          )}
         </FieldGroup>
       </CardContent>
 
