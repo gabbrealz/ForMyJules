@@ -1,11 +1,12 @@
 import type { PublicUser } from '../models/user';
-import type { BoothConfigPatchInput } from '../validators/photobooth';
+import type { BoothConfigPatchInput, BoothStickerPatchInput } from '../validators/photobooth';
 import {
   BOOTH_DEFAULT_FRAME_COLOR,
   BOOTH_INTERVAL_MS,
   BOOTH_LAYOUT_SHOTS,
   BOOTH_MAX_FINAL_SHARES,
   BOOTH_MAX_MEMBERS,
+  BOOTH_MAX_STICKERS,
   BOOTH_MAX_STILL_ATTEMPTS_PER_SHOT,
   BOOTH_MIN_MEMBERS,
   BOOTH_START_LEAD_MS,
@@ -22,6 +23,7 @@ import type {
   BoothRole,
   BoothRound,
   BoothState,
+  BoothSticker,
   BoothStep,
   PhotoBackgroundMode,
 } from './photobooth.types';
@@ -91,6 +93,7 @@ export class BoothSession {
   private step: BoothStep = 1;
   private members: MemberRecord[] = [];
   private config: BoothConfig = defaultConfig();
+  private stickers: BoothSticker[] = [];
   private round: BoothRound | null = null;
   private final: BoothFinal | null = null;
   private finalBytes: Buffer | null = null;
@@ -122,6 +125,7 @@ export class BoothSession {
         ready,
       })),
       config: { ...this.config },
+      stickers: this.stickers.map((sticker) => ({ ...sticker })),
       round: this.round ? { ...this.round, roster: [...this.round.roster] } : null,
       final: this.final ? { ...this.final, save: { ...this.final.save } } : null,
     };
@@ -297,9 +301,57 @@ export class BoothSession {
       return next[key] !== this.config[key];
     });
     if (changed) {
+      // Positions belong to one layout's frame.
+      if (next.layoutId !== this.config.layoutId) this.stickers = [];
       this.config = next;
       this.bump();
     }
+    return OK;
+  }
+
+  // --- Stickers ----------------------------------------------------------------------------
+  // Any active member, at the frame step. A change to a sticker that someone else has just removed
+  // does nothing. When two change the same sticker, the last one wins.
+
+  addSticker(id: number, sticker: BoothSticker): Result {
+    const allowed = this.requireStickerEditing(id);
+    if (!allowed.ok) return allowed;
+    if (this.stickers.some((s) => s.id === sticker.id)) return OK;
+    if (this.stickers.length >= BOOTH_MAX_STICKERS) return deny('limit');
+
+    this.stickers = [...this.stickers, sticker];
+    this.bump();
+    return OK;
+  }
+
+  updateSticker(id: number, stickerId: string, patch: BoothStickerPatchInput): Result {
+    const allowed = this.requireStickerEditing(id);
+    if (!allowed.ok) return allowed;
+    if (!this.stickers.some((s) => s.id === stickerId)) return OK;
+
+    this.stickers = this.stickers.map((s) => (s.id === stickerId ? { ...s, ...patch } : s));
+    this.bump();
+    return OK;
+  }
+
+  removeSticker(id: number, stickerId: string): Result {
+    const allowed = this.requireStickerEditing(id);
+    if (!allowed.ok) return allowed;
+    if (!this.stickers.some((s) => s.id === stickerId)) return OK;
+
+    this.stickers = this.stickers.filter((s) => s.id !== stickerId);
+    this.bump();
+    return OK;
+  }
+
+  bringStickerToFront(id: number, stickerId: string): Result {
+    const allowed = this.requireStickerEditing(id);
+    if (!allowed.ok) return allowed;
+    const sticker = this.stickers.find((s) => s.id === stickerId);
+    if (!sticker || this.stickers[this.stickers.length - 1] === sticker) return OK;
+
+    this.stickers = [...this.stickers.filter((s) => s !== sticker), sticker];
+    this.bump();
     return OK;
   }
 
@@ -414,6 +466,7 @@ export class BoothSession {
     if (this.round?.status !== 'complete') return deny('bad_step');
 
     this.resetRound();
+    this.stickers = [];
     this.step = 1;
     this.bump();
     return OK;
@@ -534,6 +587,14 @@ export class BoothSession {
     return this.leaderId() === id ? OK : deny('not_leader');
   }
 
+  private requireStickerEditing(id: number): Result {
+    if (!this.isActiveMember(id)) return deny('not_member');
+    if (this.round?.status !== 'complete') return deny('bad_step');
+    // The picture being saved, or already saved, must stay what everyone sees.
+    if (this.final && this.final.save.status !== 'none') return deny('locked');
+    return OK;
+  }
+
   /** How many shots exist right now (indexes 0..n-1). */
   private shotsTaken(): number {
     const round = this.round;
@@ -574,6 +635,7 @@ export class BoothSession {
   private reset(): void {
     this.members = [];
     this.config = defaultConfig();
+    this.stickers = [];
     this.phase = 'lobby';
     this.step = 1;
     this.resetRound();

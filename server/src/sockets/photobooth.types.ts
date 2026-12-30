@@ -56,6 +56,25 @@ export interface BoothConfig {
   frameColor: string;
 }
 
+/**
+ * A sticker on the shared frame. Mirrors `Placement` in client/src/features/stickers/types.ts:
+ * positions and sizes are fractions of the frame, and list order is stacking order.
+ */
+export interface BoothSticker {
+  id: string;
+  source: 'local' | 'cloud';
+  stickerId: string;
+  imageUrl: string;
+  x: number;
+  y: number;
+  width: number;
+  aspect: number;
+  rotation: number;
+}
+
+/** What can change on a placed sticker. */
+export type BoothStickerPatch = Partial<Pick<BoothSticker, 'x' | 'y' | 'width' | 'rotation'>>;
+
 export interface BoothMember {
   /**
    * The id of this person's socket connection. It is the id used in WebRTC signalling and on
@@ -119,6 +138,8 @@ export interface BoothState {
   leaderId: number | null;
   members: BoothMember[];
   config: BoothConfig;
+  /** Kept apart from `config`, so two people editing different stickers don't overwrite each other. */
+  stickers: BoothSticker[];
   /** Null until the leader starts the countdown. */
   round: BoothRound | null;
   final: BoothFinal | null;
@@ -172,6 +193,11 @@ export type BoothClientMessage =
   | { f: 'booth'; t: 'ready'; ready: boolean }
   /** Any active member. */
   | { f: 'booth'; t: 'config'; patch: BoothConfigPatch }
+  /** Any active member, at the frame step, until saving starts. One message per sticker change. */
+  | { f: 'booth'; t: 'sticker-add'; sticker: BoothSticker }
+  | { f: 'booth'; t: 'sticker-update'; id: string; patch: BoothStickerPatch }
+  | { f: 'booth'; t: 'sticker-remove'; id: string }
+  | { f: 'booth'; t: 'sticker-front'; id: string }
   // Leader only from here, except where noted.
   /** Leaves the lobby for step 1. Refused with 'too_few' unless at least 2 people are present. */
   | { f: 'booth'; t: 'begin' }

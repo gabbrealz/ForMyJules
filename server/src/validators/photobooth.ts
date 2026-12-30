@@ -46,6 +46,29 @@ const backgroundModeSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('cloud'), id: backdropText, label: backdropText, imageUrl: cloudImageUrl }),
 ]);
 
+// A sticker's image follows the same rules as a backdrop's. Sizes allow a little more than the
+// client's editor does.
+const stickerRef = { id: z.string().regex(/^[a-z0-9-]{1,40}$/), stickerId: z.string().min(1).max(64) };
+const stickerPosition = {
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  width: z.number().min(0.05).max(1),
+  rotation: z.number().min(-360).max(360),
+};
+const stickerShape = { ...stickerRef, ...stickerPosition, aspect: z.number().min(0.05).max(20) };
+const stickerSchema = z.discriminatedUnion('source', [
+  z.object({
+    ...stickerShape,
+    source: z.literal('local'),
+    imageUrl: z.string().regex(/^\/images\/stickers\/[A-Za-z0-9._-]{1,100}$/, 'Invalid image'),
+  }),
+  z.object({ ...stickerShape, source: z.literal('cloud'), imageUrl: cloudImageUrl }),
+]);
+const stickerPatchSchema = z
+  .object(stickerPosition)
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0, { message: 'Empty patch' });
+
 // Every field is optional; at least one must be present. Unknown keys are stripped.
 const configPatchSchema = z
   .object({
@@ -91,6 +114,10 @@ export const boothMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('cursor'), pos: cursorPosSchema }),
   z.object({ t: z.literal('cursor-leave') }),
   z.object({ t: z.literal('config'), patch: configPatchSchema }),
+  z.object({ t: z.literal('sticker-add'), sticker: stickerSchema }),
+  z.object({ t: z.literal('sticker-update'), id: stickerRef.id, patch: stickerPatchSchema }),
+  z.object({ t: z.literal('sticker-remove'), id: stickerRef.id }),
+  z.object({ t: z.literal('sticker-front'), id: stickerRef.id }),
   z.object({
     t: z.literal('go'),
     step: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
@@ -123,4 +150,5 @@ export const boothBinaryHeaderSchema = z.discriminatedUnion('t', [
 
 export type BoothMessage = z.infer<typeof boothMessageSchema>;
 export type BoothBinaryHeader = z.infer<typeof boothBinaryHeaderSchema>;
+export type BoothStickerPatchInput = z.infer<typeof stickerPatchSchema>;
 export type BoothConfigPatchInput = z.infer<typeof configPatchSchema>;

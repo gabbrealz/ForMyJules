@@ -208,6 +208,18 @@ export const photobooth: SocketFeature = {
       case 'config':
         apply(conn, 'config', () => session.patchConfig(conn.id, msg.patch));
         return;
+      case 'sticker-add':
+        apply(conn, msg.t, () => session.addSticker(conn.id, msg.sticker));
+        return;
+      case 'sticker-update':
+        apply(conn, msg.t, () => session.updateSticker(conn.id, msg.id, msg.patch));
+        return;
+      case 'sticker-remove':
+        apply(conn, msg.t, () => session.removeSticker(conn.id, msg.id));
+        return;
+      case 'sticker-front':
+        apply(conn, msg.t, () => session.bringStickerToFront(conn.id, msg.id));
+        return;
       case 'go':
         apply(conn, 'go', () => session.go(conn.id, msg.step));
         return;
