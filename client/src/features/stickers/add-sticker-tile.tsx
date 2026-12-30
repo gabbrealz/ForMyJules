@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { ImagePlusIcon, UploadIcon } from "lucide-react"
+import { ImageIcon, ImagePlusIcon, UploadIcon } from "lucide-react"
 
 import { Button } from "#components/ui/button"
 import { PickerTile } from "#components/picker-tile"
@@ -104,9 +104,6 @@ export function AddStickerTile({
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <DialogHeader>
             <DialogTitle>Add a Sticker</DialogTitle>
-            <DialogDescription>
-              Use an image with a see-through background. It's saved for everyone.
-            </DialogDescription>
           </DialogHeader>
 
           <FieldGroup>
@@ -125,13 +122,20 @@ export function AddStickerTile({
                   setError(null)
                 }}
               />
-              {preview && (
-                <img
-                  src={preview}
-                  alt="Preview of the chosen image"
-                  className="h-40 w-full rounded-lg border bg-muted object-contain p-2"
-                />
-              )}
+                <div className="grid w-full p-4 place-items-center overflow-hidden rounded-lg border bg-background">
+                  {preview ? (
+                    <img
+                      src={preview}
+                      alt="Preview of the chosen image"
+                      className="h-40 w-full object-contain"
+                    />
+                  ) : (
+                    <div className="h-40 w-full flex flex-col justify-center items-center gap-2 text-muted-foreground">
+                      <ImageIcon className="size-8" aria-hidden />
+                      <span className="text-sm">No image chosen</span>
+                    </div>
+                  )}
+                </div>
               <Button
                 id="sticker-file"
                 type="button"
