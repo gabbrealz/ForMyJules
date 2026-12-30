@@ -68,7 +68,7 @@ function ProfileMenu() {
         className="w-64 rounded-xl"
       >
         {/* Mini profile card */}
-        <div className="flex items-center gap-3 rounded-lg bg-secondary p-3">
+        <div className="flex items-center gap-3 rounded-lg bg-muted p-3">
           <ProfileAvatar name={displayName} size="lg" />
           <div className="min-w-0">
             <p className="truncate font-heading text-sm font-semibold">
