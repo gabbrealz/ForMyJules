@@ -281,7 +281,8 @@ function TileMenu({ label, onRemove }: { label: string; onRemove: () => void }) 
             variant="outline"
             size="icon-xs"
             aria-label={`Options for ${label}`}
-            className="absolute top-1 right-1"
+            // The pseudo-element widens the small button to a 44px touch target.
+            className="absolute top-1 right-1 after:absolute after:-top-1 after:-right-1 after:-bottom-4 after:-left-4"
           >
             <EllipsisIcon />
           </Button>

@@ -16,6 +16,10 @@ import type { Placement } from "./types"
 const MIN_WIDTH = 0.08
 const MAX_WIDTH = 1
 
+/** Half a handle's size, and the closest two handle centers may get (px). */
+const HANDLE_HALF = 22
+const MIN_HANDLE_SPAN = 88
+
 /** A 44px touch target around a smaller visible circle. */
 const HANDLE_CLASS = "absolute grid size-11 touch-none place-items-center"
 const KNOB_CLASS =
@@ -188,6 +192,9 @@ export function StickerEditor({
         const width = sticker.width * box.width
         const height = width / sticker.aspect
         const selected = sticker.id === selectedId
+        // On a small sticker the handles move outwards, leaving its middle free to drag.
+        const offsetX = -HANDLE_HALF - Math.max(0, (MIN_HANDLE_SPAN - width) / 2)
+        const offsetY = -HANDLE_HALF - Math.max(0, (MIN_HANDLE_SPAN - height) / 2)
 
         return (
           <div
@@ -202,7 +209,7 @@ export function StickerEditor({
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
             className={cn(
-              "pointer-events-auto absolute cursor-move touch-none outline-none",
+              "pointer-events-auto absolute cursor-move touch-none outline-none select-none [-webkit-touch-callout:none]",
               selected && "ring-2 ring-primary"
             )}
             style={{
@@ -220,7 +227,8 @@ export function StickerEditor({
                   aria-label="Delete sticker"
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={() => remove(sticker.id)}
-                  className={cn(HANDLE_CLASS, "-top-5.5 -left-5.5")}
+                  className={HANDLE_CLASS}
+                  style={{ top: offsetY, left: offsetX }}
                 >
                   <span className={KNOB_CLASS}>
                     <XIcon className="size-4" />
@@ -231,7 +239,8 @@ export function StickerEditor({
                   aria-label="Bring sticker to front"
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={() => bringToFront(sticker.id)}
-                  className={cn(HANDLE_CLASS, "-bottom-5.5 -left-5.5")}
+                  className={HANDLE_CLASS}
+                  style={{ bottom: offsetY, left: offsetX }}
                 >
                   <span className={KNOB_CLASS}>
                     <BringToFrontIcon className="size-4" />
@@ -240,7 +249,8 @@ export function StickerEditor({
                 <span
                   aria-hidden="true"
                   onPointerDown={(event) => startDrag(event, sticker, "transform")}
-                  className={cn(HANDLE_CLASS, "-right-5.5 -bottom-5.5 cursor-nwse-resize")}
+                  className={cn(HANDLE_CLASS, "cursor-nwse-resize")}
+                  style={{ right: offsetX, bottom: offsetY }}
                 >
                   <span className={KNOB_CLASS}>
                     <Maximize2Icon className="size-4 rotate-90" />
