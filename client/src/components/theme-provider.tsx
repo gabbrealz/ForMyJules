@@ -37,15 +37,20 @@ export function ThemeProvider({
 
   useEffect(() => {
     const root = window.document.documentElement;
-    root.classList.remove("light", "dark");
+    const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 
-    if (theme === "system") {
-      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      root.classList.add(systemTheme);
-      return;
-    }
-    root.classList.add(theme);
+    const apply = () => {
+      const resolved = theme === "system" ? (systemDark.matches ? "dark" : "light") : theme;
+      root.classList.remove("light", "dark");
+      root.classList.add(resolved);
+    };
 
+    apply();
+    if (theme !== "system") return;
+
+    // Follow the device if it switches while the app is open.
+    systemDark.addEventListener("change", apply);
+    return () => systemDark.removeEventListener("change", apply);
   }, [theme]);
 
   return (

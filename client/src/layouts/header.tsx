@@ -1,15 +1,27 @@
 import { Link, useNavigate } from "react-router-dom"
-import { ChevronDownIcon, LogOutIcon, UserIcon } from "lucide-react"
+import {
+  ChevronDownIcon,
+  LogOutIcon,
+  MonitorIcon,
+  MoonIcon,
+  SunIcon,
+  UserIcon,
+} from "lucide-react"
 import { cn } from "cn"
 
 import { useAuth, useLogout } from "#features/auth"
 import { Brand } from "#components/brand"
+import { useTheme } from "#components/theme-provider"
 import { Avatar, AvatarFallback } from "#components/ui/avatar"
 import { Button } from "#components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "#components/ui/dropdown-menu"
@@ -31,8 +43,47 @@ function ProfileAvatar({
   )
 }
 
+const THEME_OPTIONS = [
+  { value: "light", label: "Light", icon: SunIcon },
+  { value: "dark", label: "Dark", icon: MoonIcon },
+  { value: "system", label: "System", icon: MonitorIcon },
+] as const
+
+
+function ThemeSwitcher() {
+  const { theme, setTheme } = useTheme()
+
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuLabel>Theme</DropdownMenuLabel>
+      <DropdownMenuRadioGroup
+        aria-label="Theme"
+        value={theme}
+        onValueChange={setTheme}
+        className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1"
+      >
+        {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+          <DropdownMenuRadioItem
+            key={value}
+            value={value}
+            className={cn(
+              "flex-col justify-center gap-1 rounded-md px-1 py-2 text-xs focus-visible:ring-2 focus-visible:ring-ring",
+              "data-checked:bg-primary data-checked:text-primary-foreground data-checked:focus:bg-primary data-checked:focus:text-primary-foreground data-checked:focus:**:text-primary-foreground",
+              "*:data-[slot=dropdown-menu-radio-item-indicator]:hidden",
+            )}
+          >
+            <Icon />
+            {label}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </DropdownMenuGroup>
+  )
+}
+
 // The profile card that used to live in the sidebar footer: avatar + name as
-// the trigger, and the mini profile card, "View Profile" and "Logout" in the menu.
+// the trigger, and the mini profile card, theme switcher, "View Profile" and
+// "Logout" in the menu.
 function ProfileMenu() {
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -79,6 +130,8 @@ function ProfileMenu() {
             </p>
           </div>
         </div>
+        <DropdownMenuSeparator />
+        <ThemeSwitcher />
         <DropdownMenuSeparator />
         <DropdownMenuItem className="px-4 py-2" onClick={() => navigate("/profile")}>
           <UserIcon />
