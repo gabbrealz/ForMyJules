@@ -1,7 +1,7 @@
 import type { Placement } from "./types"
 
 /** The shadow under each placed sticker. */
-const SHADOW_COLOR = "rgba(0, 0, 0, 0.4)"
+const SHADOW_COLOR = "rgba(0, 0, 0, 0.2)"
 
 /** Draws the placed stickers onto a `width` x `height` surface, first one at the bottom. */
 export function drawStickers(
@@ -24,8 +24,8 @@ export function drawStickers(
     // Sized from the surface, so it looks the same at any size. Canvas shadows
     // ignore the rotation, so every sticker is lit from the same side.
     context.shadowColor = SHADOW_COLOR
-    context.shadowBlur = width * 0.016
-    context.shadowOffsetY = width * 0.004
+    context.shadowBlur = width * 0.01
+    context.shadowOffsetY = width * 0.002
     context.drawImage(
       image,
       -stickerWidth / 2,
