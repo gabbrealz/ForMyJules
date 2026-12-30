@@ -24,7 +24,7 @@ import {
   ConfigureExperienceStep,
   DEFAULT_EXPERIENCE,
   GroupBoothFlow,
-  LeaderCursor,
+  MemberCursors,
   PhotoboothModeContext,
   PickFrameStep,
   TakePhotosStep,
@@ -90,10 +90,10 @@ function GroupPhotobooth({ onExit }: { onExit: () => void }) {
   const { state } = useBoothSessionContext()
   const inFlow = state?.phase === "flow"
 
-  // The leader's cursor is pinned to the stage, so it lands in the same place on every screen.
+  // Cursors are pinned to the stage, so they land in the same place on every screen.
   return (
     <>
-      <LeaderCursor />
+      <MemberCursors />
       <PageShell
         title="Photobooth"
         subtitle={

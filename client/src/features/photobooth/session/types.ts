@@ -167,7 +167,7 @@ export type BoothClientMessage =
   | { f: "booth"; t: "continue" }
   | { f: "booth"; t: "retake" }
   | { f: "booth"; t: "new-round" }
-  /** Leader only: where my pointer is. Lossy, rate-limited by the server. */
+  /** Any member: where my pointer is. Lossy, rate-limited by the server. */
   | { f: "booth"; t: "cursor"; pos: BoothCursorPos }
   | { f: "booth"; t: "cursor-leave" }
   /** Any member: I have received this member's still. */
@@ -196,7 +196,7 @@ export type BoothServerMessage =
   | { f: "booth"; t: "rtc"; from: number; signal: BoothRtcSignal }
   | { f: "booth"; t: "still-ack"; shot: number; by: number }
   | { f: "booth"; t: "still-failed"; shot: number }
-  /** The leader's pointer; `id` is the leader's member id. */
+  /** A member's pointer. */
   | { f: "booth"; t: "cursor"; id: number; pos: BoothCursorPos }
   | { f: "booth"; t: "cursor-leave"; id: number }
 
