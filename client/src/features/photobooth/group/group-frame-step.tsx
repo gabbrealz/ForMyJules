@@ -234,7 +234,7 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
         <FieldGroup>
           <Field>
             <FieldLabel>Frame colour</FieldLabel>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-3 gap-1">
               {FRAME_COLORS.map(({ name, value }) => (
                 <button
                   key={value}
