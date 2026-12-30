@@ -506,7 +506,7 @@
 }
 
 [data-slot="stepper-nav"][data-orientation="horizontal"] [data-slot="stepper-item"][data-state="completed"] > :not([data-slot="stepper-separator"]) {
-  border-color: var(--done-border);
+  border-color: var(--primary);
 }
 
 [data-slot="stepper-nav"][data-orientation="horizontal"] [data-slot="stepper-item"][data-state="active"] > :not([data-slot="stepper-separator"]) {
