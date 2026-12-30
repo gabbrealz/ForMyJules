@@ -247,7 +247,7 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
                   style={{ backgroundColor: value }}
                   className={cn(
                     "nth-1:rounded-tl-md nth-3:rounded-tr-md nth-7:rounded-bl-md nth-9:rounded-br-md",
-                    "aspect-40/10 border-2 border-border transition-[border] hover:border-primary disabled:pointer-events-none disabled:opacity-50",
+                    "aspect-30/10 lg:aspect-40/10 border-2 border-border transition-[border] hover:border-primary disabled:pointer-events-none disabled:opacity-50",
                   )}
                 />
               ))}

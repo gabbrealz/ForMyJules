@@ -305,7 +305,7 @@ export function PickFrameStep({
                   style={{ backgroundColor: value }}
                   className={cn(
                     "nth-1:rounded-tl-md nth-3:rounded-tr-md nth-7:rounded-bl-md nth-9:rounded-br-md",
-                    "aspect-40/10 border-2 border-border transition-[border] hover:border-primary disabled:pointer-events-none disabled:opacity-50",
+                    "aspect-30/10 lg:40/10 border-2 border-border transition-[border] hover:border-primary disabled:pointer-events-none disabled:opacity-50",
                   )}
                 />
               ))}
@@ -419,20 +419,22 @@ export function PickFrameStep({
               >
                 <DownloadIcon /> Download
               </Button>
-              <Button
-                type="button"
-                hasRipple={true}
-                className={FOOTER_BUTTON_CLASS}
-                onClick={save}
-                disabled={!ready || !canSave || isUploading}
-              >
-                {isUploading ? <Spinner /> : <UploadIcon />}
-                {isUploading
-                  ? "Saving…"
-                  : status === "error"
-                    ? "Try again"
-                    : "Save to gallery"}
-              </Button>
+              { canSave &&
+                <Button
+                  type="button"
+                  hasRipple={true}
+                  className={FOOTER_BUTTON_CLASS}
+                  onClick={save}
+                  disabled={!ready || !canSave || isUploading}
+                >
+                  {isUploading ? <Spinner /> : <UploadIcon />}
+                  {isUploading
+                    ? "Saving…"
+                    : status === "error"
+                      ? "Try again"
+                      : "Save to gallery"}
+                </Button>
+              }
             </div>
           </div>
         )}
