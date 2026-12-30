@@ -33,6 +33,60 @@ export function loadBackdropImage(url: string): Promise<HTMLImageElement> {
   return pending
 }
 
+/** An elliptical gradient over the box. The center and radii are fractions of the box. */
+function fillEllipse(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  [centerX, centerY]: [number, number],
+  [radiusX, radiusY]: [number, number],
+  stops: [number, string][],
+) {
+  context.save()
+  context.translate(centerX * width, centerY * height)
+  context.scale(radiusX * width, radiusY * height)
+  // A unit circle, stretched into the ellipse by the scale.
+  const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1)
+  for (const [offset, color] of stops) gradient.addColorStop(offset, color)
+  context.fillStyle = gradient
+  context.fillRect(-centerX / radiusX, -centerY / radiusY, 1 / radiusX, 1 / radiusY)
+  context.restore()
+}
+
+/**
+ * The studio lighting over a colour backdrop in a live preview, over a `width` x `height` canvas.
+ * A canvas copy of the CSS gradients in components/camera-preview.tsx: keep the two in step.
+ * Photos keep the flat colour.
+ */
+export function drawStudioLight(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+) {
+  const white = (alpha: number) => `rgba(255, 255, 255, ${alpha})`
+  const black = (alpha: number) => `rgba(0, 0, 0, ${alpha})`
+  const shadow: [number, string][] = [[0, black(0.28)], [0.55, black(0.08)], [1, black(0)]]
+
+  // Bottom layer first (CSS lists the top one first): the two shadow pools.
+  fillEllipse(context, width, height, [1, 1], [0.42, 0.32], shadow)
+  fillEllipse(context, width, height, [0, 1], [0.42, 0.32], shadow)
+
+  // A gentle full-height lift.
+  const lift = context.createLinearGradient(0, 0, 0, height)
+  lift.addColorStop(0, white(0.09))
+  lift.addColorStop(0.55, white(0.04))
+  lift.addColorStop(1, white(0.01))
+  context.fillStyle = lift
+  context.fillRect(0, 0, width, height)
+
+  // A wide overhead light cone.
+  fillEllipse(context, width, height, [0.5, 0], [1.35, 1.1], [
+    [0, white(0.22)],
+    [0.52, white(0.09)],
+    [1, white(0.02)],
+  ])
+}
+
 /**
  * Fills the box with the backdrop (an image fills it and is cropped around the centre, like
  * `object-fit: cover`). The canvas `filter` in force applies to it, so the backdrop is filtered

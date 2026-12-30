@@ -3,7 +3,7 @@ import { cn } from "cn"
 
 import { Spinner } from "#components/ui/spinner"
 
-import { drawBackdrop } from "../background/backdrop"
+import { drawBackdrop, drawStudioLight } from "../background/backdrop"
 import { getFilter, ORIGIN_BACKGROUND_OPTION } from "../constants"
 import { useBackdrop } from "../hooks/use-backdrop"
 import { AlphaUnpacker, drawFit, type PackSource } from "../rtc/alpha-pack"
@@ -182,6 +182,8 @@ export function GroupStage({
       context.filter = filter
 
       drawBackdrop(context, backdrop, 0, 0, STAGE_WIDTH, STAGE_HEIGHT)
+      // The same lighting as the solo preview, behind the cutouts.
+      if (backdrop?.kind === "color") drawStudioLight(context, STAGE_WIDTH, STAGE_HEIGHT)
 
       const sliceWidth = STAGE_WIDTH / Math.max(1, ids.length)
       drawOrder.forEach((id, index) => {
