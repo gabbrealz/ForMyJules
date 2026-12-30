@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode, type RefObject } from "react"
 import { cn } from "cn"
 
 import { Spinner } from "#components/ui/spinner"
+import { ANCHORS, anchorProps } from "#features/live-cursor"
 
 import { drawBackdrop, drawStudioLight } from "../background/backdrop"
 import { getFilter, ORIGIN_BACKGROUND_OPTION } from "../constants"
@@ -223,6 +224,7 @@ export function GroupStage({
 
   return (
     <div
+      {...anchorProps(ANCHORS.boothCamera)}
       style={{ backgroundColor: frameColor }}
       className={cn(
         "relative aspect-4/3 w-full overflow-hidden rounded-xl border shadow-lg",

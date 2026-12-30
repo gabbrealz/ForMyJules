@@ -27,6 +27,7 @@ import {
 } from "#components/ui/field"
 import { Spinner } from "#components/ui/spinner"
 import { canManagePhotos, useRequiredUser } from "#features/auth"
+import { ANCHORS, anchorProps } from "#features/live-cursor"
 import { uploadPhoto } from "#features/photos"
 import { StickerEditor, StickerTray } from "#features/stickers"
 import { HttpError } from "#services/http-client"
@@ -232,6 +233,7 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
             </p>
           )}
           <canvas
+            {...anchorProps(ANCHORS.boothFrame)}
             ref={canvasRef}
             role="img"
             aria-label="Preview of the group's framed photos"

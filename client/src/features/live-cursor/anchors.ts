@@ -14,6 +14,9 @@ export const ANCHORS = {
   spinEntries: "spin-entries",
   /** The content area of the group photobooth, so the leader's cursor lines up on every screen. */
   boothStage: "booth-stage",
+  /** The group's live camera picture and finished frame: the same shape on every screen. */
+  boothCamera: "booth-camera",
+  boothFrame: "booth-frame",
 } as const
 
 export type AnchorName = (typeof ANCHORS)[keyof typeof ANCHORS]
