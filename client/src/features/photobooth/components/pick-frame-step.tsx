@@ -292,20 +292,6 @@ export function PickFrameStep({
 
         {/* min-w-0 keeps the sticker row scrolling instead of widening the card. */}
         <FieldGroup className="min-w-0">
-          <StickerTray
-            surfaceRef={canvasRef}
-            disabled={controlsLocked}
-            onAdd={(placement) => {
-              setStickerError(null)
-              onPlacementsChange((current) => [...current, placement])
-            }}
-            onDeleted={(stickerId) =>
-              onPlacementsChange((current) =>
-                current.filter((item) => item.stickerId !== stickerId)
-              )
-            }
-          />
-
           <Field>
             <FieldLabel htmlFor="frame-color-hex">Frame colour</FieldLabel>
 
@@ -322,7 +308,7 @@ export function PickFrameStep({
                   style={{ backgroundColor: value }}
                   className={cn(
                     "nth-1:rounded-tl-md nth-3:rounded-tr-md nth-7:rounded-bl-md nth-9:rounded-br-md",
-                    "aspect-30/10 lg:40/10 border-2 border-border transition-[border] hover:border-primary disabled:pointer-events-none disabled:opacity-50",
+                    "aspect-30/10 lg:aspect-40/10 border-2 border-border transition-[border] hover:border-primary disabled:pointer-events-none disabled:opacity-50",
                   )}
                 />
               ))}
@@ -381,6 +367,20 @@ export function PickFrameStep({
               {copied ? "Colour code copied" : ""}
             </span>
           </Field>
+
+          <StickerTray
+            surfaceRef={canvasRef}
+            disabled={controlsLocked}
+            onAdd={(placement) => {
+              setStickerError(null)
+              onPlacementsChange((current) => [...current, placement])
+            }}
+            onDeleted={(stickerId) =>
+              onPlacementsChange((current) =>
+                current.filter((item) => item.stickerId !== stickerId)
+              )
+            }
+          />
 
           {error && <FieldError>{error}</FieldError>}
           {stickerError && <FieldError>{stickerError}</FieldError>}

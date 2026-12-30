@@ -257,19 +257,6 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
 
         {/* min-w-0 keeps the sticker row scrolling instead of widening the card. */}
         <FieldGroup className="min-w-0">
-          <StickerTray
-            surfaceRef={canvasRef}
-            disabled={controlsLocked || stickers.full}
-            onAdd={stickers.add}
-            onDeleted={stickers.removeDeleted}
-          />
-          {stickers.full && (
-            <FieldDescription>
-              The frame is full. Delete a sticker to add another.
-            </FieldDescription>
-          )}
-          {stickers.error && <FieldError>{stickers.error}</FieldError>}
-
           <Field>
             <FieldLabel>Frame colour</FieldLabel>
             <div className="grid grid-cols-3 gap-1">
@@ -299,6 +286,19 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
               className="h-10 w-1/3 cursor-pointer rounded-sm border bg-background p-1 disabled:cursor-not-allowed disabled:opacity-50"
             />
           </Field>
+
+          <StickerTray
+            surfaceRef={canvasRef}
+            disabled={controlsLocked || stickers.full}
+            onAdd={stickers.add}
+            onDeleted={stickers.removeDeleted}
+          />
+          {stickers.full && (
+            <FieldDescription>
+              The frame is full. Delete a sticker to add another.
+            </FieldDescription>
+          )}
+          {stickers.error && <FieldError>{stickers.error}</FieldError>}
 
           {!canSave && (
             <FieldDescription>

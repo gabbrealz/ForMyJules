@@ -170,7 +170,10 @@ export function StickerTray({
     <div className="flex flex-col gap-2">
       <p className="text-sm font-medium">Stickers</p>
 
-      <div className="flex gap-2 overflow-x-auto p-1 pb-2">
+      <div className={cn(
+        "grid auto-rows-max grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] content-start gap-2 p-2",
+        "max-h-[35svh] overflow-y-auto rounded-lg border @xl:max-h-none @xl:overflow-visible @xl:border-0"
+      )}>
         {canManagePhotos(user) && (
           <div className="w-26 shrink-0">
             <AddStickerTile disabled={disabled} onAdded={(photo) => feed.prepend([photo])} />
