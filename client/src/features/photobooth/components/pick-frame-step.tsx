@@ -38,9 +38,8 @@ import { Spinner } from "#components/ui/spinner"
 import { canManagePhotos, useRequiredUser } from "#features/auth"
 import { uploadPhoto } from "#features/photos"
 import {
-  createLocalPlacement,
-  LOCAL_STICKERS,
   StickerEditor,
+  StickerTray,
   useStickerImages,
   type Placement,
 } from "#features/stickers"
@@ -274,22 +273,21 @@ export function PickFrameStep({
           )}
         </div>
 
-        <FieldGroup>
-          {/* TEMPORARY: replaced by the sticker tray. */}
-          <Button
-            type="button"
-            variant="outline"
+        {/* min-w-0 keeps the sticker row scrolling instead of widening the card. */}
+        <FieldGroup className="min-w-0">
+          <StickerTray
+            surfaceRef={canvasRef}
             disabled={controlsLocked}
-            onClick={() => {
+            onAdd={(placement) => {
               setStickerError(null)
-              onPlacementsChange((current) => [
-                ...current,
-                createLocalPlacement(LOCAL_STICKERS[0]),
-              ])
+              onPlacementsChange((current) => [...current, placement])
             }}
-          >
-            Add test sticker
-          </Button>
+            onDeleted={(stickerId) =>
+              onPlacementsChange((current) =>
+                current.filter((item) => item.stickerId !== stickerId)
+              )
+            }
+          />
 
           <Field>
             <FieldLabel htmlFor="frame-color-hex">Frame colour</FieldLabel>
