@@ -1,3 +1,4 @@
+import type { Placement } from "#features/stickers"
 import type { PhotoBackgroundMode } from "../types.ts"
 
 // Wire protocol of the multiplayer photobooth. A copy of server/src/sockets/photobooth.types.ts:
@@ -91,6 +92,8 @@ export type BoothState = {
   leaderId: number | null
   members: BoothMember[]
   config: BoothConfig
+  /** Stickers on the frame, bottom one first. */
+  stickers: Placement[]
   round: BoothRound | null
   final: BoothFinal | null
 }
@@ -111,6 +114,10 @@ export type BoothDeniedReason =
   | "already_saved"
   | "limit"
   | "not_found"
+
+export type BoothStickerPatch = Partial<
+  Pick<Placement, "x" | "y" | "width" | "rotation">
+>
 
 export type BoothConfigPatch = Partial<Omit<BoothConfig, "layoutId">> & {
   layoutId?: string
@@ -147,6 +154,11 @@ export type BoothClientMessage =
   | { f: "booth"; t: "ready"; ready: boolean }
   /** Any active member. */
   | { f: "booth"; t: "config"; patch: BoothConfigPatch }
+  /** Any active member, at the frame step, until saving starts. */
+  | { f: "booth"; t: "sticker-add"; sticker: Placement }
+  | { f: "booth"; t: "sticker-update"; id: string; patch: BoothStickerPatch }
+  | { f: "booth"; t: "sticker-remove"; id: string }
+  | { f: "booth"; t: "sticker-front"; id: string }
   // Leader only from here, except where noted.
   | { f: "booth"; t: "begin" }
   | { f: "booth"; t: "go"; step: BoothStep }

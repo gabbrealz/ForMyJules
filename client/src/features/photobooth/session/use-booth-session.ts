@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { useSocketConnection } from "#hooks/use-socket-connection"
 import type { SocketStatus } from "#services/socket"
 
+import type { Placement } from "#features/stickers"
+
 import { boothChannel } from "./booth-channel"
 import { ClockSync } from "./clock-sync"
 import type {
@@ -12,6 +14,7 @@ import type {
   BoothMember,
   BoothState,
   BoothStep,
+  BoothStickerPatch,
 } from "./types"
 
 /** Pings sent right after joining, so the clock is usable within about two seconds. */
@@ -53,6 +56,11 @@ export type BoothActions = {
   newRound: () => void
   /** Everyone: my camera is running and visible (or not). */
   setReady: (ready: boolean) => void
+  /** Everyone, at the frame step: one request per sticker change. */
+  addSticker: (sticker: Placement) => void
+  updateSticker: (id: string, patch: BoothStickerPatch) => void
+  removeSticker: (id: string) => void
+  stickerToFront: (id: string) => void
   /** admin / partner: I will save this photo to the gallery. The first claim wins. */
   claimSave: () => void
   finishSave: () => void
@@ -187,6 +195,11 @@ export function useBoothSession(enabled = true): BoothSession {
       retake: () => send({ f: "booth", t: "retake" }),
       newRound: () => send({ f: "booth", t: "new-round" }),
       setReady: (ready) => send({ f: "booth", t: "ready", ready }),
+      addSticker: (sticker) => send({ f: "booth", t: "sticker-add", sticker }),
+      updateSticker: (id, patch) =>
+        send({ f: "booth", t: "sticker-update", id, patch }),
+      removeSticker: (id) => send({ f: "booth", t: "sticker-remove", id }),
+      stickerToFront: (id) => send({ f: "booth", t: "sticker-front", id }),
       claimSave: () => send({ f: "booth", t: "save-claim" }),
       finishSave: () => send({ f: "booth", t: "save-done" }),
       failSave: () => send({ f: "booth", t: "save-fail" }),

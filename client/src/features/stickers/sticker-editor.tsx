@@ -2,11 +2,9 @@ import {
   useEffect,
   useRef,
   useState,
-  type Dispatch,
   type KeyboardEvent,
   type PointerEvent,
   type RefObject,
-  type SetStateAction,
 } from "react"
 import { cn } from "cn"
 import { BringToFrontIcon, Maximize2Icon, XIcon } from "lucide-react"
@@ -44,7 +42,11 @@ type StickerEditorProps = {
   /** The element the stickers are drawn on. Its parent must be positioned. */
   surfaceRef: RefObject<HTMLElement | null>
   placements: Placement[]
-  onChange: Dispatch<SetStateAction<Placement[]>>
+  /** `dragging` is true for the steps of a drag, which `onDragEnd` then finishes. */
+  onUpdate: (id: string, changes: Partial<Placement>, dragging: boolean) => void
+  onDragEnd?: (id: string) => void
+  onRemove: (id: string) => void
+  onBringToFront: (id: string) => void
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -55,7 +57,10 @@ function clamp(value: number, min: number, max: number) {
 export function StickerEditor({
   surfaceRef,
   placements,
-  onChange,
+  onUpdate,
+  onDragEnd,
+  onRemove: remove,
+  onBringToFront: bringToFront,
 }: StickerEditorProps) {
   const overlayRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<Drag | null>(null)
@@ -93,18 +98,7 @@ export function StickerEditor({
   }, [])
 
   const update = (id: string, changes: Partial<Placement>) =>
-    onChange((current) =>
-      current.map((item) => (item.id === id ? { ...item, ...changes } : item))
-    )
-
-  const remove = (id: string) =>
-    onChange((current) => current.filter((item) => item.id !== id))
-
-  const bringToFront = (id: string) =>
-    onChange((current) => [
-      ...current.filter((item) => item.id !== id),
-      ...current.filter((item) => item.id === id),
-    ])
+    onUpdate(id, changes, true)
 
   const startDrag = (
     event: PointerEvent<HTMLElement>,
@@ -113,7 +107,10 @@ export function StickerEditor({
   ) => {
     event.stopPropagation()
     const overlay = overlayRef.current
-    if (!overlay || dragRef.current || event.button !== 0) return
+    if (!overlay || event.button !== 0) return
+    // Ignore a second finger. A drag whose sticker someone else removed is over.
+    const active = dragRef.current
+    if (active && placements.some((item) => item.id === active.start.id)) return
 
     event.currentTarget.setPointerCapture(event.pointerId)
     setSelectedId(sticker.id)
@@ -156,7 +153,10 @@ export function StickerEditor({
   }
 
   const endDrag = (event: PointerEvent<HTMLElement>) => {
-    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null
+    const current = dragRef.current
+    if (current?.pointerId !== event.pointerId) return
+    dragRef.current = null
+    onDragEnd?.(current.start.id)
   }
 
   const handleKeyDown = (
@@ -179,10 +179,14 @@ export function StickerEditor({
     const move = moves[event.key]
     if (!move) return
     event.preventDefault()
-    update(sticker.id, {
-      x: clamp(sticker.x + move[0], 0, 1),
-      y: clamp(sticker.y + move[1], 0, 1),
-    })
+    onUpdate(
+      sticker.id,
+      {
+        x: clamp(sticker.x + move[0], 0, 1),
+        y: clamp(sticker.y + move[1], 0, 1),
+      },
+      false
+    )
   }
 
   return (

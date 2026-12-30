@@ -268,7 +268,24 @@ export function PickFrameStep({
             <StickerEditor
               surfaceRef={canvasRef}
               placements={placements}
-              onChange={onPlacementsChange}
+              onUpdate={(id, changes) =>
+                onPlacementsChange((current) =>
+                  current.map((item) =>
+                    item.id === id ? { ...item, ...changes } : item
+                  )
+                )
+              }
+              onRemove={(id) =>
+                onPlacementsChange((current) =>
+                  current.filter((item) => item.id !== id)
+                )
+              }
+              onBringToFront={(id) =>
+                onPlacementsChange((current) => [
+                  ...current.filter((item) => item.id !== id),
+                  ...current.filter((item) => item.id === id),
+                ])
+              }
             />
           )}
         </div>

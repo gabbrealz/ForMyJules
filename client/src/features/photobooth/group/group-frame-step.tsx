@@ -28,6 +28,7 @@ import {
 import { Spinner } from "#components/ui/spinner"
 import { canManagePhotos, useRequiredUser } from "#features/auth"
 import { uploadPhoto } from "#features/photos"
+import { StickerEditor, StickerTray } from "#features/stickers"
 import { HttpError } from "#services/http-client"
 
 import { GroupStepCardHeader } from "./group-step-card-header"
@@ -38,6 +39,7 @@ import { useBoothSessionContext } from "../session/booth-session-context"
 import { describeDenied } from "./denied-message"
 import { renderGroupFrame } from "./render-group-frame"
 import type { GroupStills } from "./use-group-stills"
+import { useGroupStickers } from "./use-group-stickers"
 import { WaitingForLeader } from "./waiting-for-leader"
 import { useBackdrop } from "../hooks/use-backdrop"
 import { useGroupFrameImages } from "../hooks/use-group-frame-images.ts"
@@ -101,18 +103,28 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
   // counts as unfinished: saving or downloading now would leave it out.
   const { backdrop, isLoading: backdropLoading } = useBackdrop(state?.config.backgroundMode)
   const filter = getFilter(state?.config.filterId ?? "none").css
-  const complete = stillsComplete && !backdropLoading
+  const stickers = useGroupStickers(saveStatus !== "none")
+  const photosReady = stillsComplete && !backdropLoading
+  // Saving or downloading before the stickers load would leave them out.
+  const complete = photosReady && stickers.ready
 
   // The canvas is also what gets saved and downloaded, so they can't drift apart.
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas || !layout || !state) return
-    renderGroupFrame(canvas, layout, scene, rosterIds, layerOrder, images, serverColor, {
-      backdrop,
-      filter,
-    })
+    renderGroupFrame(
+      canvas,
+      layout,
+      scene,
+      rosterIds,
+      layerOrder,
+      images,
+      serverColor,
+      { backdrop, filter },
+      { placements: stickers.placements, images: stickers.images }
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [images, layout, scene, serverColor, backdrop, filter, rosterIds.join(","), layerOrder.join(",")])
+  }, [images, layout, scene, serverColor, backdrop, filter, rosterIds.join(","), layerOrder.join(","), stickers.placements, stickers.images])
 
   // The server's colour changed (mine arrived, or someone else picked one): show it, unless I still
   // have a choice waiting to be sent.
@@ -203,7 +215,7 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
   const savingByMe = isSaving && final?.save.by === me
   const isDone = saveStatus === "saved"
   const controlsLocked = isSaving || isDone
-  const error = localError ?? describeDenied(denied, ["save-claim", "new-round", "go"])
+  const error = localError ?? describeDenied(denied, ["save-claim", "new-round", "go", "sticker-add"])
 
   return (
     <Card className="@container">
@@ -214,7 +226,7 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
       />
       <CardContent className="grid gap-6 md:grid-cols-2">
         <div className="relative grid min-h-48 place-items-center rounded-xl border bg-muted p-5 sm:p-8">
-          {!complete && (
+          {!photosReady && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Spinner className="size-5" /> Collecting everyone's photos…
             </p>
@@ -226,12 +238,36 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
             style={{ boxShadow: FRAME_SHADOW }}
             className={cn(
               "h-auto max-h-[60svh] w-auto max-w-full",
-              !complete && "hidden",
+              !photosReady && "hidden",
             )}
           />
+          {photosReady && !controlsLocked && (
+            <StickerEditor
+              surfaceRef={canvasRef}
+              placements={stickers.placements}
+              onUpdate={stickers.update}
+              onDragEnd={stickers.endDrag}
+              onRemove={stickers.remove}
+              onBringToFront={stickers.bringToFront}
+            />
+          )}
         </div>
 
-        <FieldGroup>
+        {/* min-w-0 keeps the sticker row scrolling instead of widening the card. */}
+        <FieldGroup className="min-w-0">
+          <StickerTray
+            surfaceRef={canvasRef}
+            disabled={controlsLocked || stickers.full}
+            onAdd={stickers.add}
+            onDeleted={stickers.removeDeleted}
+          />
+          {stickers.full && (
+            <FieldDescription>
+              The frame is full. Delete a sticker to add another.
+            </FieldDescription>
+          )}
+          {stickers.error && <FieldError>{stickers.error}</FieldError>}
+
           <Field>
             <FieldLabel>Frame colour</FieldLabel>
             <div className="grid grid-cols-3 gap-1">

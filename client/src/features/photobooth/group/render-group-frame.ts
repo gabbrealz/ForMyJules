@@ -1,3 +1,4 @@
+import { drawStickers, type Placement } from "#features/stickers"
 import { drawBackdrop, type Backdrop } from "../background/backdrop"
 import { PHOTO_ASPECT } from "../constants"
 import { layerRoster } from "./layer-roster"
@@ -134,6 +135,10 @@ export function renderGroupFrame(
   images: GroupImages,
   color: string,
   look: GroupLook,
+  stickers?: {
+    placements: Placement[]
+    images: ReadonlyMap<string, HTMLImageElement>
+  },
 ) {
   const { width, height, cells } = getFrameMetrics(layout)
   canvas.width = width
@@ -149,6 +154,10 @@ export function renderGroupFrame(
   cells.forEach((cell, shot) => {
     drawGroupCell(context, cell, shot, scene, roster, layerOrder, images, look)
   })
+
+  if (stickers) {
+    drawStickers(context, stickers.placements, stickers.images, width, height)
+  }
 }
 
 /**

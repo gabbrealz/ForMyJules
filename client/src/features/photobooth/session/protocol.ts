@@ -1,3 +1,4 @@
+import type { Placement } from "#features/stickers"
 import type { PhotoBackgroundMode } from "../types.ts"
 import type {
   BoothConfig,
@@ -148,9 +149,23 @@ function parseFinal(value: unknown): BoothFinal | null {
   return { id, mime: matchedMime, size, save: { status, by } }
 }
 
+function parseSticker(value: unknown): Placement | null {
+  if (!isRecord(value)) return null
+  const { id, source, stickerId, imageUrl, x, y, width, aspect, rotation } = value
+  if (!isString(id) || !isString(stickerId) || !isString(imageUrl)) return null
+  if (source !== "local" && source !== "cloud") return null
+  // Only the app's own images end up in the canvas.
+  const prefix =
+    source === "local" ? "/images/stickers/" : "https://res.cloudinary.com/"
+  if (!imageUrl.startsWith(prefix) || imageUrl.length > 2048) return null
+  if (!isNumber(x) || !isNumber(y) || !isNumber(width)) return null
+  if (!isNumber(aspect) || aspect <= 0 || !isNumber(rotation)) return null
+  return { id, source, stickerId, imageUrl, x, y, width, aspect, rotation }
+}
+
 function parseState(value: unknown): BoothState | null {
   if (!isRecord(value)) return null
-  const { v, phase, step, leaderId, members, config, round, final } = value
+  const { v, phase, step, leaderId, members, config, stickers, round, final } = value
   if (!isNumber(v)) return null
   if (phase !== "lobby" && phase !== "flow") return null
   const parsedStep = parseStep(step)
@@ -162,6 +177,10 @@ function parseState(value: unknown): BoothState | null {
   if (parsedMembers.some((member) => member === null)) return null
   const parsedConfig = parseConfig(config)
   if (!parsedConfig) return null
+
+  if (!Array.isArray(stickers)) return null
+  const parsedStickers = stickers.map(parseSticker)
+  if (parsedStickers.some((sticker) => sticker === null)) return null
 
   const parsedRound = round === null ? null : parseRound(round)
   if (round !== null && !parsedRound) return null
@@ -175,6 +194,7 @@ function parseState(value: unknown): BoothState | null {
     leaderId,
     members: parsedMembers as BoothMember[],
     config: parsedConfig,
+    stickers: parsedStickers as Placement[],
     round: parsedRound,
     final: parsedFinal,
   }
