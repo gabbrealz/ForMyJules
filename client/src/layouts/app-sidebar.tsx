@@ -41,7 +41,7 @@ type AppNavItem = {
 }
 
 const NAV_ITEMS: AppNavItem[] = [
-  { label: "Home", to: "/home", icon: HouseIcon, personality: "hop" },
+  // { label: "Home", to: "/home", icon: HouseIcon, personality: "hop" },
   { label: "Gallery", to: "/gallery", icon: ImagesIcon, personality: "fan" },
   {
     label: "Scrapbook",
@@ -55,7 +55,7 @@ const NAV_ITEMS: AppNavItem[] = [
     icon: CameraIcon,
     personality: "snap",
   },
-  { label: "Music Locker", to: "/music", icon: MusicIcon, personality: "sway" },
+  // { label: "Music Locker", to: "/music", icon: MusicIcon, personality: "sway" },
   {
     label: "Spin the Wheel",
     to: "/spin-the-wheel",

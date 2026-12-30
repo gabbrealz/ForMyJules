@@ -4,13 +4,14 @@ import SidebarLayout from "#layouts/SidebarLayout"
 import Landing from "#pages/Landing"
 import Login from "#pages/Login"
 import Signup from "#pages/Signup"
-import Home from "#pages/Home"
+import NotFound from "#pages/NotFound"
+// import Home from "#pages/Home"
 import Gallery from "#pages/Gallery"
 import Scrapbook from "#pages/Scrapbook"
 import Photobooth from "#pages/Photobooth"
-import MusicLocker from "#pages/MusicLocker"
+// import MusicLocker from "#pages/MusicLocker"
 import SpinTheWheel from "#pages/SpinTheWheel"
-import Profile from "#pages/Profile"
+// import Profile from "#pages/Profile"
 import AdminUsers from "#pages/admin/AdminUsers"
 import AdminPending from "#pages/admin/AdminPending"
 
@@ -28,13 +29,13 @@ export const router = createBrowserRouter([
       {
         element: <SidebarLayout />,
         children: [
-          { path: "home", element: <Home /> },
+          // { path: "home", element: <Home /> },
           { path: "gallery", element: <Gallery /> },
           { path: "scrapbook", element: <Scrapbook /> },
           { path: "photobooth", element: <Photobooth /> },
-          { path: "music", element: <MusicLocker /> },
+          // { path: "music", element: <MusicLocker /> },
           { path: "spin-the-wheel", element: <SpinTheWheel /> },
-          { path: "profile", element: <Profile /> },
+          // { path: "profile", element: <Profile /> },
 
           // Admin pages: same shell, admins only.
           {
@@ -53,5 +54,5 @@ export const router = createBrowserRouter([
     ],
   },
 
-  { path: "*", element: <Navigate to="/" replace /> },
+  { path: "*", element: <NotFound /> },
 ])
