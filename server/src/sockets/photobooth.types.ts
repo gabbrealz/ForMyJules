@@ -220,9 +220,9 @@ export type BoothClientMessage =
   | { f: 'booth'; t: 'save-done' }
   | { f: 'booth'; t: 'save-fail' }
   | { f: 'booth'; t: 'rtc'; to: number; signal: BoothRtcSignal }
-  /** Leader only: where my pointer is. Relayed to everyone else, and not part of the state. */
+  /** Any member: where my pointer is. Relayed to everyone else, and not part of the state. */
   | { f: 'booth'; t: 'cursor'; pos: BoothCursorPos }
-  /** Leader only: my pointer left the page. */
+  /** Any member: my pointer left the page. */
   | { f: 'booth'; t: 'cursor-leave' };
 
 // --- Client -> server (binary headers) -----------------------------------------------------
@@ -244,7 +244,7 @@ export type BoothServerMessage =
   /** A request was refused. A fresh `state` follows, so the UI can fall back to it. */
   | { f: 'booth'; t: 'denied'; for: string; reason: BoothDeniedReason }
   | { f: 'booth'; t: 'rtc'; from: number; signal: BoothRtcSignal }
-  /** The leader's pointer. Lossy: a dropped move is replaced by the next one. */
+  /** A member's pointer. Lossy: a dropped move is replaced by the next one. */
   | { f: 'booth'; t: 'cursor'; id: number; pos: BoothCursorPos }
   | { f: 'booth'; t: 'cursor-leave'; id: number }
   /** To a still's sender: member `by` has it. Done once every other member has acked. */
