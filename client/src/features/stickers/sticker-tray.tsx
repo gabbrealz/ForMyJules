@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent, type RefObject } from "react"
 import { createPortal } from "react-dom"
+import { cn } from "cn"
 import { EllipsisIcon, Trash2Icon } from "lucide-react"
 
 import {
@@ -13,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "#components/ui/alert-dialog"
 import { Button } from "#components/ui/button"
+import { PickerTile } from "#components/picker-tile"
 import { Popover, PopoverContent, PopoverTrigger } from "#components/ui/popover"
 import { Spinner } from "#components/ui/spinner"
 import { toast } from "#components/ui/toast"
@@ -27,6 +29,9 @@ import type { Placement } from "./types"
 
 /** How far the pointer travels before a press counts as a drag. */
 const DRAG_THRESHOLD_PX = 8
+
+/** A close, soft shadow. The frame's version is in draw-stickers.ts. */
+const STICKER_SHADOW = "drop-shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
 
 type TrayItem = StickerChoice & { label: string; thumbUrl: string }
 
@@ -165,17 +170,18 @@ export function StickerTray({
     <div className="flex flex-col gap-2">
       <p className="text-sm font-medium">Stickers</p>
 
-      <div className="flex gap-2 overflow-x-auto pb-2">
+      <div className="flex gap-2 overflow-x-auto p-1 pb-2">
         {canManagePhotos(user) && (
-          <AddStickerTile disabled={disabled} onAdded={(photo) => feed.prepend([photo])} />
+          <div className="w-26 shrink-0">
+            <AddStickerTile disabled={disabled} onAdded={(photo) => feed.prepend([photo])} />
+          </div>
         )}
 
         {items.map((item) => (
-          <div key={`${item.source}-${item.stickerId}`} className="relative shrink-0">
-            <button
-              type="button"
+          <div key={`${item.source}-${item.stickerId}`} className="w-26 shrink-0">
+            <PickerTile
+              label={item.label}
               disabled={disabled}
-              title={item.label}
               aria-label={`Add ${item.label}`}
               onPointerDown={press}
               onPointerMove={(event) => move(event, item)}
@@ -186,30 +192,43 @@ export function StickerTray({
                 if (!draggedRef.current) add(item)
                 draggedRef.current = false
               }}
-              className="size-20 touch-pan-x rounded-md border bg-background p-2 select-none [-webkit-touch-callout:none] hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
-            >
-              <img
-                src={item.thumbUrl}
-                alt=""
-                loading="lazy"
-                draggable={false}
-                className="size-full object-contain"
-              />
-            </button>
-            {item.canRemove && !disabled && (
-              <TileMenu
-                label={item.label}
-                onRemove={() => {
-                  setTarget(item)
-                  setConfirmOpen(true)
-                }}
-              />
-            )}
+              hasRipple={false}
+              // No grey wash or ripple: the sticker itself reacts instead.
+              className="touch-pan-x border-transparent bg-transparent p-0 select-none before:hidden [-webkit-touch-callout:none]"
+              thumbnail={
+                <img
+                  src={item.thumbUrl}
+                  alt=""
+                  loading="lazy"
+                  draggable={false}
+                  // Resting below full size leaves room to grow without clipping.
+                  className={cn(
+                    "size-full scale-90 object-contain",
+                    STICKER_SHADOW,
+                    "motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out",
+                    "group-hover/button:scale-100 group-focus-visible/button:scale-100 group-active/button:scale-95"
+                  )}
+                />
+              }
+              // Beside the tile's button rather than inside it: buttons can't be nested.
+              overlay={
+                item.canRemove &&
+                !disabled && (
+                  <TileMenu
+                    label={item.label}
+                    onRemove={() => {
+                      setTarget(item)
+                      setConfirmOpen(true)
+                    }}
+                  />
+                )
+              }
+            />
           </div>
         ))}
 
         {fetching && (
-          <div role="status" className="grid size-20 shrink-0 place-items-center">
+          <div role="status" className="grid w-26 shrink-0 place-items-center">
             <Spinner />
             <span className="sr-only">Loading stickers</span>
           </div>
@@ -231,7 +250,10 @@ export function StickerTray({
           <img
             src={ghost.imageUrl}
             alt=""
-            className="pointer-events-none fixed z-50 size-20 -translate-x-1/2 -translate-y-1/2 object-contain opacity-80"
+            className={cn(
+              "pointer-events-none fixed z-50 size-20 -translate-x-1/2 -translate-y-1/2 object-contain opacity-80",
+              STICKER_SHADOW
+            )}
             style={{ left: ghost.x, top: ghost.y }}
           />,
           document.body
@@ -282,7 +304,7 @@ function TileMenu({ label, onRemove }: { label: string; onRemove: () => void }) 
             size="icon-xs"
             aria-label={`Options for ${label}`}
             // The pseudo-element widens the small button to a 44px touch target.
-            className="absolute top-1 right-1 after:absolute after:-top-1 after:-right-1 after:-bottom-4 after:-left-4"
+            className="absolute top-1.5 right-1.5 after:absolute after:-top-1 after:-right-1 after:-bottom-4 after:-left-4"
           >
             <EllipsisIcon />
           </Button>

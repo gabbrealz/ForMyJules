@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { ImagePlusIcon, UploadIcon } from "lucide-react"
 
 import { Button } from "#components/ui/button"
+import { PickerTile } from "#components/picker-tile"
 import {
   Dialog,
   DialogContent,
@@ -86,16 +87,17 @@ export function AddStickerTile({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger
         render={
-          <Button
-            type="button"
-            variant="outline"
+          <PickerTile
+            label="Add New"
+            className="border-transparent bg-transparent p-0 before:hidden"
+            hasRipple={false}
             disabled={disabled}
-            aria-label="Add a new sticker"
-            title="Add a new sticker"
-            className="size-20 shrink-0 border-2 border-dashed"
-          >
-            <ImagePlusIcon className="size-6 text-muted-foreground" />
-          </Button>
+            thumbnail={
+              <span className="grid size-full place-items-center rounded-sm border-2 border-dashed border-field-border transition-colors group-hover/button:border-primary group-hover/button:bg-primary/5 group-focus-visible/button:border-primary">
+                <ImagePlusIcon className="size-6 text-muted-foreground transition-colors group-hover/button:text-primary group-focus-visible/button:text-primary" />
+              </span>
+            }
+          />
         }
       />
       <DialogContent showCloseButton={false}>
