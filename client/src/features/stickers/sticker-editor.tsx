@@ -18,12 +18,15 @@ const MAX_WIDTH = 1
 
 /** Half a handle's size, and the closest two handle centers may get (px). */
 const HANDLE_HALF = 22
-const MIN_HANDLE_SPAN = 88
+const MIN_HANDLE_SPAN = 64
+
+/** The dashed outline around the selected sticker. Change its colour here. */
+const SELECTED_CLASS = "outline-2 outline-dashed outline-marigold-700"
 
 /** A 44px touch target around a smaller visible circle. */
 const HANDLE_CLASS = "absolute grid size-11 touch-none place-items-center"
-const KNOB_CLASS =
-  "grid size-7 place-items-center rounded-full border bg-background text-foreground shadow"
+/** The round handle buttons: border, fill and icon colours. */
+const KNOB_CLASS = "grid size-7 place-items-center rounded-full border-2 border-marigold-700 bg-marigold-200 text-foreground shadow"
 
 type Drag = {
   mode: "move" | "transform"
@@ -209,8 +212,8 @@ export function StickerEditor({
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
             className={cn(
-              "pointer-events-auto absolute cursor-move touch-none outline-none select-none [-webkit-touch-callout:none]",
-              selected && "ring-2 ring-primary"
+              "pointer-events-auto absolute cursor-move touch-none select-none [-webkit-touch-callout:none]",
+              selected ? SELECTED_CLASS : "outline-none"
             )}
             style={{
               left: sticker.x * box.width - width / 2,
