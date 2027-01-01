@@ -19,6 +19,11 @@ async function main() {
 
   const app = express();
 
+  // Keep-alive ping target. Registered first so it skips logging, sessions and the database.
+  app.get('/health', (_req, res) => {
+    res.set('Cache-Control', 'no-store').send('ok');
+  });
+
   app.use(
     cors({
       origin(origin, callback) {
