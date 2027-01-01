@@ -55,7 +55,7 @@ export function validateSignup(values: SignupValues): SignupFieldErrors {
   return errors
 }
 
-export const DEFAULT_POST_LOGIN_PATH = "/home"
+export const DEFAULT_POST_LOGIN_PATH = "/gallery"
 
 /** What <ProtectedRoute /> puts in location.state when it sends someone to /login. */
 export type LoginRedirectState = {
