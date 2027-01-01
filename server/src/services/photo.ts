@@ -195,7 +195,7 @@ export type DeletePhotoResult = { ok: true } | NotFound;
 
 /**
  * Changes kind, label and/or takenAt (a null takenAt clears it). Only a background can be relabelled,
- * a background's kind is fixed, and only a transparent image can become a sticker.
+ * and a background's kind is fixed.
  */
 export async function updatePhoto(photoId: string, input: UpdatePhotoInput): Promise<UpdatePhotoResult> {
   const $set: { kind?: IPhoto['kind']; label?: string; takenAt?: Date } = {};
@@ -213,10 +213,7 @@ export async function updatePhoto(photoId: string, input: UpdatePhotoInput): Pro
     input.label !== undefined
       ? { kind: 'photobooth-bg' as const }
       : input.kind !== undefined
-        ? {
-            kind: { $ne: 'photobooth-bg' as const },
-            ...(input.kind === 'sticker' ? { hasAlpha: true } : {}),
-          }
+        ? { kind: { $ne: 'photobooth-bg' as const } }
         : {};
 
   // A retired sticker can't be edited.

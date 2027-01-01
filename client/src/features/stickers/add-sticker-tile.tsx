@@ -24,12 +24,12 @@ const MAX_LABEL_LENGTH = 40
 function describeError(error: unknown): string {
   // createImageBitmap rejects with this when the browser can't decode the file.
   if (error instanceof DOMException && error.name === "InvalidStateError") {
-    return "Couldn't read this image. Try a PNG or WebP."
+    return "Couldn't read this image. Try a PNG, JPEG or WebP."
   }
   return error instanceof Error ? error.message : "Couldn't add the sticker."
 }
 
-/** The tray's "add" tile: uploads a see-through image as a sticker. */
+/** The tray's "add" tile: uploads an image as a sticker. */
 export function AddStickerTile({
   disabled = false,
   onAdded,
@@ -112,7 +112,7 @@ export function AddStickerTile({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/webp,image/gif"
+                accept="image/png,image/jpeg,image/webp,image/gif"
                 hidden
                 tabIndex={-1}
                 onChange={(e) => {

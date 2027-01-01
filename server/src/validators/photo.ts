@@ -45,9 +45,6 @@ export const createPhotoSchema = z
     .transform((value) => (value ? new Date(value) : undefined)),
   })
   .superRefine((value, ctx) => {
-    if (value.kind === 'sticker' && !value.hasAlpha) {
-      ctx.addIssue({ code: 'custom', path: ['hasAlpha'], message: 'A sticker needs transparency' });
-    }
     if (value.kind !== 'photobooth-bg') return;
     if (!value.label) {
       ctx.addIssue({ code: 'custom', path: ['label'], message: 'A background needs a label' });

@@ -150,10 +150,6 @@ export async function uploadPhoto(
     }
 
     const { thumbhash, hasAlpha } = sample(bitmap)
-    // Checked here so nothing reaches Cloudinary for a sticker the server would refuse.
-    if (kind === "sticker" && !hasAlpha) {
-      throw new Error("This image has no see-through parts, so it can't be a sticker.")
-    }
     const takenAt = validDate(exif?.DateTimeOriginal) ?? new Date(file.lastModified)
 
     // 2. Ask the server for signed Cloudinary params (and the photo id).
