@@ -35,7 +35,7 @@ export function AuthLayout({
       <div className="relative flex min-h-svh flex-col items-center justify-center gap-4 px-4 py-10">
         <Card className="w-full max-w-sm bg-card/90 backdrop-blur-md">
           <CardHeader className="items-center justify-items-center text-center">
-            <BrandIcon variant="rounded" className="size-14 mb-2" />
+            <BrandIcon variant="default" className="size-14 mb-2" />
             <CardTitle className="text-xl font-bold">{title}</CardTitle>
             <CardDescription>{description}</CardDescription>
           </CardHeader>

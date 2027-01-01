@@ -6,6 +6,7 @@ import { PickerTile } from "#components/picker-tile"
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
