@@ -1,3 +1,5 @@
+import { useTheme } from "#components/theme-provider"
+
 import { Button } from "#components/ui/button"
 import {
   Card,
@@ -26,6 +28,8 @@ export function ChooseLayoutStep({
   onBack,
   onNext,
 }: ChooseLayoutStepProps) {
+  const { theme } = useTheme()
+
   return (
     <Card>
       <CardHeader>
@@ -49,7 +53,7 @@ export function ChooseLayoutStep({
                 onClick={() => onSelect(layout)}
                 className="h-auto flex-col gap-2 py-4"
               >
-                <FramePreview layout={layout} />
+                <FramePreview layout={layout} color={theme === "light" ? "#ffffff" : "#2e2e2e"} />
                 <span className="font-heading text-base font-bold">
                   {layout.name}
                 </span>

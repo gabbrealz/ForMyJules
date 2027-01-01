@@ -9,6 +9,15 @@ import { Checkbox } from "#components/ui/checkbox"
 
 type LoadState = "loading" | "loaded" | "failed"
 
+/**
+ * A 1px edge plus a soft drop, so a photo never melts into the page. The edge does the work in dark
+ * mode, where a shadow alone is hard to see, so it is light there.
+ */
+const TILE_SHADOW = cn(
+  "shadow-[0_0_0_1px_rgba(61,39,30,0.14),0_4px_12px_-2px_rgba(61,39,30,0.28)]",
+  "dark:shadow-[0_0_0_1px_rgba(255,255,255,0.18),0_6px_16px_-2px_rgba(0,0,0,0.7)]",
+)
+
 function describe(photo: Photo): string {
   if (!photo.takenAt) return "Photo"
   const date = new Date(photo.takenAt)
@@ -44,6 +53,7 @@ export function PhotoTile({ photo, onOpen, galleryMode, selectedState }: PhotoTi
         "relative block w-full cursor-pointer overflow-hidden bg-muted rounded-xs",
         "hover:-translate-y-1 focus-visible:-translate-y-1.5 transition-transform",
         "outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        TILE_SHADOW,
       )}
       style={{ aspectRatio: `${photo.w} / ${photo.h}` }}
     >

@@ -24,7 +24,8 @@ const buttonVariants = cva(
           "bg-primary text-primary-foreground hover:brightness-115 active:brightness-95",
         outline: [
           stateLayer,
-          "border-border bg-background shadow-xs dark:border-input dark:bg-input/30",
+          // Solid fill and border in both themes, so nothing behind shows through.
+          "border-border bg-background shadow-xs dark:border-graphite-700",
         ],
         secondary: [stateLayer, "bg-secondary text-secondary-foreground"],
         ghost: [stateLayer],

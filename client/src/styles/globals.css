@@ -91,13 +91,14 @@
   --color-blush-900: oklch(0.31 0.089 17.9); /* #54191f */
   --color-blush-950: oklch(0.22 0.064 17.9); /* #330a0f */
 
-  /* Graphite: near-neutral darks for dark-mode surfaces, so the calico accents
-     stand out. Only the dark end of a scale is needed. */
-  --color-graphite-700: oklch(0.36 0.0135 48.97);
-  --color-graphite-800: oklch(0.283 0.0135 48.97);
-  --color-graphite-900: oklch(0.2356 0.0135 48.97);
-  --color-graphite-925: oklch(0.2214 0.0056 48.97);
-  --color-graphite-950: oklch(0.2001 0.0056 48.97);
+  /* Graphite: neutral darks for dark-mode surfaces, so the calico accents
+     stand out. 950 (page) has no chroma; the rest keep only a trace of warmth.
+     Only the dark end of a scale is needed. */
+  --color-graphite-700: oklch(0.41 0.004 48.97); /* hover, active */
+  --color-graphite-800: oklch(0.32 0.004 48.97); /* muted, secondary */
+  --color-graphite-900: oklch(0.26 0.003 48.97); /* cards */
+  --color-graphite-925: oklch(0.2214 0.002 48.97); /* header, popovers, sidebar end */
+  --color-graphite-950: oklch(0.2001 0 0); /* page */
 
   /* Milk: the white chest. Cards and popovers in light mode. */
   --color-milk: oklch(0.998 0.002 326); /* #fffeff (sampled) */
@@ -227,26 +228,26 @@
 
 .dark {
   --background: var(--color-graphite-950);
-  --foreground: var(--color-peach-100);
+  --foreground: var(--color-peach-50);
   --card: var(--color-graphite-900);
-  --card-foreground: var(--color-peach-100);
+  --card-foreground: var(--color-peach-50);
   --popover: var(--color-graphite-925);
-  --popover-foreground: var(--color-peach-100);
-  --primary: var(--color-marigold-300);
+  --popover-foreground: var(--color-peach-50);
+  --primary: var(--color-marigold-200);
   --primary-foreground: var(--color-graphite-950);
   --secondary: var(--color-graphite-800);
-  --secondary-foreground: var(--color-peach-100);
+  --secondary-foreground: var(--color-peach-50);
   --muted: var(--color-graphite-800);
-  --muted-foreground: var(--color-peach-300);
+  --muted-foreground: var(--color-peach-200);
   --accent: var(--color-graphite-700);
   --accent-foreground: var(--color-peach-50);
-  --destructive: var(--color-blush-400);
+  --destructive: var(--color-blush-300);
   --destructive-foreground: var(--color-graphite-950);
-  --border: oklch(from var(--color-milk) l c h / 12%);
-  --input: oklch(from var(--color-milk) l c h / 16%);
+  --border: oklch(from var(--color-milk) l c h / 14%);
+  --input: oklch(from var(--color-milk) l c h / 20%);
   --field: var(--color-graphite-950);
-  --field-border: var(--color-smoke-400);
-  --ring: var(--color-marigold-500);
+  --field-border: var(--color-smoke-300);
+  --ring: var(--color-marigold-400);
   --chart-1: var(--color-marigold-400);
   --chart-2: var(--color-smoke-300);
   --chart-3: var(--color-blush-400);
@@ -254,13 +255,13 @@
   --chart-5: var(--color-cocoa-500);
   --header: var(--color-graphite-925);
   --sidebar: var(--color-graphite-950);
-  --sidebar-foreground: var(--color-peach-100);
-  --sidebar-primary: var(--color-marigold-300);
+  --sidebar-foreground: var(--color-peach-50);
+  --sidebar-primary: var(--color-marigold-200);
   --sidebar-primary-foreground: var(--color-graphite-950);
   --sidebar-accent: var(--color-graphite-800);
-  --sidebar-accent-foreground: var(--color-peach-100);
-  --sidebar-border: oklch(from var(--color-milk) l c h / 10%);
-  --sidebar-ring: var(--color-marigold-500);
+  --sidebar-accent-foreground: var(--color-peach-50);
+  --sidebar-border: oklch(from var(--color-milk) l c h / 12%);
+  --sidebar-ring: var(--color-marigold-400);
 }
 
 @layer base {
@@ -342,30 +343,15 @@
 }
 
 .dark {
-  /* Night page: graphite, marigold ember top-right,
-     a faint blush glow bottom-left. */
-  --gradient-page:
-    radial-gradient(
-      70% 55% at 100% 0%,
-      color-mix(in oklab, var(--color-marigold-900) 20%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      60% 50% at 0% 100%,
-      color-mix(in oklab, var(--color-blush-900) 12%, transparent),
-      transparent 70%
-    ),
-    linear-gradient(
-      165deg,
-      var(--color-graphite-950) 0%,
-      var(--color-graphite-925) 100%
-    );
-
-  --gradient-header: linear-gradient(
-    100deg,
-    var(--header) 55%,
-    color-mix(in oklab, var(--color-marigold-900) 30%, var(--header)) 100%
+  /* Night page: pure grey, no coloured glows. */
+  --gradient-page: linear-gradient(
+    165deg,
+    var(--color-graphite-950) 0%,
+    oklch(0.2214 0 0) 100%
   );
+
+  /* Flat: no marigold wash under the avatar. */
+  --gradient-header: linear-gradient(var(--header), var(--header));
 
   --gradient-sidebar: linear-gradient(
     180deg,
@@ -382,14 +368,14 @@
   /* In the dark the primary action is the marigold patch. */
   --gradient-primary: linear-gradient(
     145deg,
-    var(--color-marigold-200),
-    var(--color-marigold-300)
+    var(--color-marigold-100),
+    var(--color-marigold-200)
   );
 
   --gradient-progress: linear-gradient(
     90deg,
-    var(--color-marigold-600),
-    var(--color-marigold-400)
+    var(--color-marigold-400),
+    var(--color-marigold-300)
   );
 }
 

@@ -27,8 +27,8 @@ export function SpinButton({ spinning, disabled, onClick }: SpinButtonProps) {
       aria-label="Spin the wheel"
       className={`
         absolute top-1/2 left-1/2 z-10 flex aspect-square w-[17%] -translate-x-1/2 -translate-y-1/2 items-center justify-center
-        rounded-full border-4 border-card bg-primary font-heading font-extrabold
-        text-sm @sm:text-md @md:text-lg @lg:text-xl @xl:text-2xl tracking-wide text-primary-foreground shadow-lg
+        rounded-full border-4 border-milk bg-cocoa-800 font-heading font-extrabold
+        text-sm @sm:text-md @md:text-lg @lg:text-xl @xl:text-2xl tracking-wide text-milk shadow-lg
         focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:outline-none
         transition-transform duration-500 motion-reduce:transition-none ${
         spinning
@@ -72,12 +72,12 @@ export function WheelNeedle({ ref }: WheelNeedleProps) {
     >
       <div ref={ref} className="origin-center drop-shadow-md">
         <svg viewBox="0 0 48 26" className="block w-full" aria-hidden>
-          {/* Two halves split lengthwise: muted on top, theme primary below. */}
-          <path d="M3 13 L24 3 L45 13 Z" className="fill-muted-foreground" />
-          <path d="M3 13 L45 13 L24 23 Z" className="fill-primary" />
+          {/* Two halves split lengthwise. Fixed shades, so the wheel looks the same in both themes. */}
+          <path d="M3 13 L24 3 L45 13 Z" className="fill-smoke-600" />
+          <path d="M3 13 L45 13 L24 23 Z" className="fill-cocoa-800" />
           <path
             d="M3 13 L24 3 L45 13 L24 23 Z"
-            className="fill-none stroke-card"
+            className="fill-none stroke-milk"
             strokeWidth={2}
             strokeLinejoin="round"
           />
