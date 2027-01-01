@@ -29,18 +29,18 @@ export function BrandIcon({ variant, className }: BrandIconProps) {
   if (variant === "icon") {
     return (
       <img src={logo} alt="Logo" className={cn(
-        "size-7 drop-shadow-[0_0_2px_rgba(0,0,0,0.33)]",
+        "size-7 drop-shadow-[0_0_2px_rgba(0,0,0,0.33)] dark:drop-shadow-[0_0_2px_rgba(255,255,255,0.45)]",
         className
       )}/>
     )
   }
   return (
     <span className={cn(
-      "overflow-hidden size-10 flex justify-center items-center p-1.5 bg-peach-200 border border-peach-300",
+      "overflow-hidden size-10 flex justify-center items-center p-1.5 bg-peach-200 border border-peach-300 dark:bg-graphite-800 dark:border-graphite-700",
       variant === "default" ? "rounded-full p-2" : "rounded-sm",
       className
     )}>
-      <img src={logo} alt="Logo" className="size-full drop-shadow-[0_0_2px_rgba(0,0,0,0.33)]" />
+      <img src={logo} alt="Logo" className="size-full drop-shadow-[0_0_2px_rgba(0,0,0,0.33)] dark:drop-shadow-[0_0_2px_rgba(255,255,255,0.45)]" />
     </span>
   )
 }

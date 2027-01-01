@@ -5,10 +5,19 @@ import { wheelFont } from "../services/wheel-labels"
 import type { LabelLayout } from "../services/wheel-labels"
 import type { Entry } from "../types"
 
+// Canvas can't use CSS variables directly, so their current values are read off the page.
+function readRimColors(element: Element) {
+  const style = getComputedStyle(element)
+  return {
+    fill: style.getPropertyValue("--card").trim(),
+    edge: style.getPropertyValue("--foreground").trim(),
+  }
+}
+
 /**
  * Owns the wheel's canvas: keeps its bitmap matched to its CSS size and the
- * device pixel ratio, and repaints it when the entries change, the web font
- * loads, or `paint()` is called (e.g. every animation frame while turning).
+ * device pixel ratio, and repaints it when the entries change, the theme
+ * changes, the web font loads, or `paint()` is called (e.g. every animation frame while turning).
  * The current angle is read from `rotationRef`.
  */
 export function useWheelCanvas(
@@ -19,6 +28,7 @@ export function useWheelCanvas(
   const entriesRef = useRef(entries)
   const sizeRef = useRef(0)
   const labelCacheRef = useRef<LabelLayout | null>(null)
+  const rimRef = useRef<ReturnType<typeof readRimColors> | null>(null)
 
   const paint = useCallback(() => {
     const canvas = canvasRef.current
@@ -28,7 +38,15 @@ export function useWheelCanvas(
     const dpr = window.devicePixelRatio || 1
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, size, size)
-    drawWheel(ctx, size, entriesRef.current, rotationRef.current, labelCacheRef)
+    rimRef.current ??= readRimColors(canvas)
+    drawWheel(
+      ctx,
+      size,
+      entriesRef.current,
+      rotationRef.current,
+      labelCacheRef,
+      rimRef.current
+    )
   }, [rotationRef])
 
   useEffect(() => {
@@ -52,6 +70,19 @@ export function useWheelCanvas(
       paint()
     })
     observer.observe(canvas)
+    return () => observer.disconnect()
+  }, [paint])
+
+  // The theme is a class on <html>, so repaint the rim when it changes.
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      rimRef.current = null
+      paint()
+    })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    })
     return () => observer.disconnect()
   }, [paint])
 

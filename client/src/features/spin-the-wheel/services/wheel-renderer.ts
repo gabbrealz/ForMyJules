@@ -1,7 +1,6 @@
 import {
   BORDER_AMPLITUDE,
   BORDER_BAND,
-  BORDER_FILL,
   BORDER_WAVES,
   EMPTY_WHEEL_COLOR,
   LABEL_COLOR,
@@ -33,6 +32,14 @@ function drawEmptyWheel(
   ctx.fillText("to spin the wheel", center, center - radius * 0.5 + fontSize * 1.4)
 }
 
+/** Rim colours, taken from the theme so the rim sits with the entries card. */
+export interface RimColors {
+  /** The card's fill (--card). */
+  fill: string
+  /** Drawn faintly around the crests, like the card's ring (--foreground). */
+  edge: string
+}
+
 /**
  * Static wavy rim. Only the outer edge is wavy (a sine wave whose crests reach
  * `peak`); the inner edge is the slices' circle, which is drawn over this shape.
@@ -40,7 +47,8 @@ function drawEmptyWheel(
 function drawBorder(
   ctx: CanvasRenderingContext2D,
   center: number,
-  peak: number
+  peak: number,
+  colors: RimColors
 ) {
   const amplitude = peak * BORDER_AMPLITUDE
   const mid = peak - amplitude
@@ -58,8 +66,15 @@ function drawBorder(
     }
   }
   ctx.closePath()
-  ctx.fillStyle = BORDER_FILL
+  ctx.fillStyle = colors.fill
   ctx.fill()
+
+  ctx.save()
+  ctx.globalAlpha = 0.12
+  ctx.lineWidth = 1.5
+  ctx.strokeStyle = colors.edge
+  ctx.stroke()
+  ctx.restore()
 }
 
 function drawSlices(
@@ -114,13 +129,14 @@ export function drawWheel(
   size: number,
   entries: Entry[],
   rotation: number,
-  cache: LabelCache
+  cache: LabelCache,
+  rim: RimColors
 ) {
   const center = size / 2
   const peak = center - WHEEL_EDGE_MARGIN // small margin so the crests aren't clipped
   const radius = peak * (1 - BORDER_BAND)
 
-  drawBorder(ctx, center, peak)
+  drawBorder(ctx, center, peak, rim)
 
   if (entries.length === 0) {
     drawEmptyWheel(ctx, center, radius)

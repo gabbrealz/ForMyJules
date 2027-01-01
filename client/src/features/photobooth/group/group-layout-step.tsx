@@ -52,7 +52,7 @@ export function GroupLayoutStep({ onExit }: { onExit: () => void }) {
                 onClick={() => actions.setConfig({ layoutId: layout.id })}
                 className="h-auto flex-col gap-2 py-4"
               >
-                <FramePreview layout={layout} color={theme === "light" ? "#ffffff" : "#2e2e2e"} />
+                <FramePreview layout={layout} color={theme === "light" ? "#ffffff" : "#333333"} />
                 <span className="font-heading text-base font-bold">
                   {layout.name}
                 </span>

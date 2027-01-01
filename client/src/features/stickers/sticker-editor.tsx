@@ -24,7 +24,7 @@ const SELECTED_CLASS = "outline-2 outline-dashed outline-marigold-700"
 /** A 44px touch target around a smaller visible circle. */
 const HANDLE_CLASS = "absolute grid size-11 touch-none place-items-center"
 /** The round handle buttons: border, fill and icon colours. */
-const KNOB_CLASS = "grid size-7 place-items-center rounded-full border-2 border-marigold-700 bg-marigold-200 text-foreground shadow"
+const KNOB_CLASS = "grid size-7 place-items-center rounded-full border-2 border-marigold-700 bg-marigold-200 hover:bg-marigold-300 text-cocoa-900 shadow"
 
 type Drag = {
   mode: "move" | "transform"

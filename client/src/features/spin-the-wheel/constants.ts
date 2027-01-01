@@ -31,7 +31,6 @@ export const LABEL_COLOR = "oklch(0.29 0.035 52)"
 export const SEPARATOR_COLOR = "oklch(0.996 0.006 80)"
 export const EMPTY_WHEEL_COLOR = "oklch(0.95 0.055 95)"
 
-export const BORDER_FILL = "oklch(0.996 0.006 80)"
 /** Number of waves (bumps) around the outer edge. */
 export const BORDER_WAVES = 20
 /** Band thickness as a fraction of the wheel's outer radius. */

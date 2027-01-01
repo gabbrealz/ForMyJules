@@ -362,7 +362,7 @@
   --gradient-nav-active: linear-gradient(
     90deg,
     var(--color-graphite-700),
-    color-mix(in oklab, var(--color-marigold-800) 30%, var(--color-graphite-800))
+    color-mix(in oklab, var(--color-marigold-800) 14%, var(--color-graphite-800))
   );
 
   /* In the dark the primary action is the marigold patch. */
