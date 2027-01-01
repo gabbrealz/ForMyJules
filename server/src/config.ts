@@ -61,6 +61,7 @@ export const cookieOptions = {
   httpOnly: true,
   secure: secureCookies,
   sameSite,
+  partitioned: sameSite === "none",
   path: '/',
 } as const;
 
