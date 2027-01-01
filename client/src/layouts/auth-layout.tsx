@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { CatIcon } from "lucide-react"
 
 import { BrandIcon } from "#components/brand"
 import { Backdrop } from "#components/backdrop"
