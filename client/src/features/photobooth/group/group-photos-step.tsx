@@ -3,9 +3,7 @@ import { cn } from "cn"
 import {
   CameraIcon,
   CheckIcon,
-  PlayIcon,
   RefreshCwIcon,
-  SquareIcon,
   TriangleAlertIcon,
   XIcon,
 } from "lucide-react"
@@ -39,18 +37,12 @@ import { GroupCellCanvas } from "./group-cell-canvas"
 import { GroupRoster } from "./group-roster"
 import { GroupStage } from "./group-stage"
 import { sceneAnchor } from "./scene-anchor"
-import { captureAt, getRoundProgress, shotCount } from "./round-timeline"
+import { captureAt, getRoundProgress } from "./round-timeline"
 import type { GroupStills } from "./use-group-stills"
-import { useAutoReady } from "./use-auto-ready"
-import { useServerNow, useShotScheduler } from "./use-round-clock"
-import { WaitingForLeader } from "./waiting-for-leader"
-
-/**
- * The server moves a round to 'complete' only when the leader goes to the frame step, so the
- * clients work out for themselves when the last shot is past. The margin keeps the leader from
- * asking a moment before the server agrees.
- */
-const FINISH_MARGIN_MS = 300
+import { useCameraReadyGuard } from "./use-auto-ready"
+import { useReadyToggle } from "./use-ready-toggle"
+import { FINISH_MARGIN_MS, useServerNow, useShotScheduler } from "./use-round-clock"
+import { VoteBanner } from "./vote-banner"
 
 /** The camera window's buttons: bigger than the step buttons. */
 const CAMERA_BUTTON_CLASS = "h-14 min-w-44 px-10 has-[>svg]:px-10"
@@ -65,8 +57,8 @@ type GroupPhotosStepProps = {
 }
 
 /**
- * Step 3 of the group flow. Everyone opens their camera window; once everyone is ready the leader
- * starts one countdown that all screens share. Each camera takes shot i at the same agreed moment
+ * Step 3 of the group flow. Everyone opens their camera window and presses Ready; once all have,
+ * one countdown that all screens share begins. Each camera takes shot i at the same agreed moment
  * and sends the full-size still to everyone else.
  */
 export function GroupPhotosStep({
@@ -76,14 +68,15 @@ export function GroupPhotosStep({
   localSourceRef,
   onExit,
 }: GroupPhotosStepProps) {
-  const { state, me, self, isLeader, denied, actions } = useBoothSessionContext()
+  const { state, me, self, denied, actions } = useBoothSessionContext()
+  const readyButton = useReadyToggle()
 
   const captureRef = localSourceRef
   const [isOpen, setIsOpen] = useState(false)
   // 0 means no flash. Each capture bumps it, which mounts a fresh flash element.
   const [flashId, setFlashId] = useState(0)
 
-  const { ready, visible } = useAutoReady(isOpen, !!camera.stream)
+  const { canBeReady, visible } = useCameraReadyGuard(isOpen, !!camera.stream)
 
   const round = state?.round ?? null
   const layout = LAYOUTS.find((candidate) => candidate.id === state?.config.layoutId)
@@ -94,7 +87,7 @@ export function GroupPhotosStep({
   const rosterIds = round?.roster ?? (state?.members.filter((member) => member.status === "active").map((member) => member.id) ?? [])
   const layerOrder = state?.config.layerOrder ?? rosterIds;
   const { images } = useGroupFrameImages(stills, rosterIds, layout?.shots ?? 0)
-  // The leader's backdrop is not in the stills: it is put behind the cutouts where they are drawn.
+  // The chosen backdrop is not in the stills: it is put behind the cutouts where they are drawn.
   const { backdrop } = useBackdrop(state?.config.backgroundMode)
   // Not resized to fill: scaled by the short side like the preview, and in one shared scene
   // placed on this person's side of it (in separate cells, the middle of the slice).
@@ -105,7 +98,7 @@ export function GroupPhotosStep({
 
   const isRunning = round?.status === "running"
   const inRound = round !== null && me !== null && round.roster.includes(me)
-  const canShoot = isOpen && ready && self?.status === "active" && inRound
+  const canShoot = canBeReady && self?.status === "active" && inRound
 
   // Ticks even with the camera window closed: the Next button depends on it.
   const now = useServerNow(isRunning)
@@ -130,12 +123,17 @@ export function GroupPhotosStep({
   )
   useShotScheduler({ round, enabled: canShoot, onShot })
 
+  const closeWindow = () => {
+    setIsOpen(false)
+    setFlashId(0)
+  }
+
   if (!state || !layout) {
     return (
       <Card>
         <GroupStepCardHeader
           title="Take your Photos"
-          description="The leader needs to choose a layout first."
+          description="Choose a layout first."
           onExit={onExit}
         />
       </Card>
@@ -143,25 +141,17 @@ export function GroupPhotosStep({
   }
 
   const total = layout.shots
-  const taken = round ? shotCount(round) : 0
-  // Every shot's time has passed (the server's status catches up when the leader moves on).
+  // Every shot's time has passed (the server's status catches up when the group moves on).
   const isComplete = round?.status === "complete" || lastShotPast
-  const isStopped = round?.status === "stopped"
-  const everyoneReady = state.members
-    .filter((member) => member.status === "active")
-    .every((member) => member.ready)
   const hasEveryStill = isComplete && stills.hasAll(total)
-  const error = describeDenied(denied, ["start", "stop", "continue", "retake", "go"])
-
-  const closeWindow = () => {
-    setIsOpen(false)
-    setFlashId(0)
-  }
+  const error = describeDenied(denied, ["ready", "back"])
 
   const nextShot =
     progress && progress.kind !== "finished"
       ? progress.shot
-      : Math.min(taken, total - 1)
+      : isComplete
+        ? total - 1
+        : 0
   const slots = Array.from({ length: total }, (_, shot) => {
     const mine = me === null ? undefined : stills.get(me, shot)
     const received = state.members.filter(
@@ -172,20 +162,31 @@ export function GroupPhotosStep({
     return { shot, mine, received, hasGroupImage }
   })
   const rosterSize = round?.roster.length ?? state.members.length
+  const isShooting = isRunning && !isComplete
+
+  const retakeButton = (className: string) => (
+    <Button
+      type="button"
+      variant="outline"
+      hasRipple={true}
+      className={className}
+      onClick={() => actions.propose(3, "retake")}
+      disabled={readyButton.blocked}
+    >
+      <RefreshCwIcon /> Retake all
+    </Button>
+  )
 
   return (
     <>
       <Card className="@container">
         <GroupStepCardHeader
           title="Take your Photos"
-          description={isLeader
-            ? "Open your camera. When everyone is ready, start the countdown."
-            : "Open your camera and wait for the leader to start."
-          }
+          description="Open your camera. The countdown starts when everyone is ready."
           onExit={onExit}
         />
         <CardContent className="flex flex-col gap-4">
-          <GroupRoster showReady />
+          <GroupRoster />
 
           {self?.status === "waiting" && (
             <p className="rounded-lg border p-3 text-sm text-muted-foreground">
@@ -262,6 +263,10 @@ export function GroupPhotosStep({
             ))}
           </ol>
 
+          {isComplete && round !== null && self?.status === "active" && (
+            <div className="flex justify-center">{retakeButton(STEP_BUTTON_CLASS)}</div>
+          )}
+
           {isComplete && !hasEveryStill && (
             <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
               Collecting everyone's photos…
@@ -275,17 +280,15 @@ export function GroupPhotosStep({
         </CardContent>
 
         <CardFooter>
-          {isLeader ? (
-            <StepActions
-              onBack={() => actions.go(2)}
-              // Once a round exists, the leader retakes instead of going back.
-              backDisabled={round !== null}
-              onNext={() => actions.go(4)}
-              nextDisabled={!hasEveryStill}
-            />
-          ) : (
-            <WaitingForLeader what="to continue" />
-          )}
+          <StepActions
+            onBack={() => actions.propose(2, "back")}
+            backDisabled={readyButton.blocked || isShooting}
+            onNext={readyButton.toggle}
+            nextCount={hasEveryStill ? readyButton.count : undefined}
+            // Before the photos, "ready" belongs to the Ready button in the camera window.
+            nextPressed={hasEveryStill && readyButton.ready}
+            nextDisabled={!hasEveryStill || readyButton.blocked}
+          />
         </CardFooter>
       </Card>
 
@@ -299,11 +302,14 @@ export function GroupPhotosStep({
         >
           <DialogTitle className="sr-only">Take your photos</DialogTitle>
           <DialogDescription className="sr-only">
-            Camera view. The leader starts the countdown for everyone.
+            Camera view. The countdown starts when everyone is ready.
           </DialogDescription>
 
+          {/* The page behind can't be reached from here, so the vote pop-up is repeated. */}
+          <VoteBanner />
+
           <div className="flex shrink-0 items-center justify-between gap-3 p-4 pb-0">
-            <GroupRoster showReady />
+            <GroupRoster />
             <Button
               type="button"
               variant="ghost"
@@ -341,6 +347,12 @@ export function GroupPhotosStep({
               <Badge variant="secondary" className="absolute top-3 left-3">
                 Photo {Math.min(nextShot + 1, total)} of {total}
               </Badge>
+
+              {progress?.kind === "lead-in" && (
+                <span className="pointer-events-none absolute inset-x-0 bottom-10 text-center font-heading text-2xl font-bold text-cream drop-shadow-lg">
+                  Get ready
+                </span>
+              )}
 
               {progress && progress.kind !== "finished" && (
                 <div
@@ -395,69 +407,38 @@ export function GroupPhotosStep({
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center justify-center gap-3 p-4 pb-6">
-            {isLeader ? (
+            {isComplete ? (
               <>
-                {isRunning && !isComplete ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    hasRipple={true}
-                    className={CAMERA_BUTTON_CLASS}
-                    onClick={actions.stop}
-                  >
-                    <SquareIcon /> Stop
-                  </Button>
-                ) : isComplete ? (
-                  <Button
-                    type="button"
-                    hasRipple={true}
-                    className={CAMERA_BUTTON_CLASS}
-                    onClick={closeWindow}
-                  >
-                    <CheckIcon /> Done
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    className={CAMERA_BUTTON_CLASS}
-                    hasRipple={true}
-                    onClick={isStopped ? actions.continueRound : actions.start}
-                    disabled={!everyoneReady || !ready}
-                  >
-                    <PlayIcon /> {isStopped ? "Continue" : "Start"}
-                  </Button>
-                )}
-                {round && (!isRunning || isComplete) && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    hasRipple={true}
-                    className={CAMERA_BUTTON_CLASS}
-                    onClick={actions.retake}
-                  >
-                    <RefreshCwIcon /> Retake all
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  hasRipple={true}
+                  className={CAMERA_BUTTON_CLASS}
+                  onClick={closeWindow}
+                >
+                  <CheckIcon /> Done
+                </Button>
+                {self?.status === "active" && retakeButton(CAMERA_BUTTON_CLASS)}
               </>
-            ) : isComplete ? (
-              <Button
-                type="button"
-                hasRipple={true}
-                className={CAMERA_BUTTON_CLASS}
-                onClick={closeWindow}
-              >
-                <CheckIcon /> Done
-              </Button>
             ) : (
-              <WaitingForLeader what={isRunning ? "to finish" : "to start"} />
+              round === null &&
+              self?.status === "active" && (
+                <Button
+                  type="button"
+                  variant={readyButton.ready ? "outline" : "default"}
+                  hasRipple={true}
+                  className={CAMERA_BUTTON_CLASS}
+                  onClick={readyButton.toggle}
+                  disabled={!canBeReady || readyButton.blocked}
+                  aria-pressed={readyButton.ready}
+                >
+                  Ready
+                  <span className="tabular-nums">({readyButton.count})</span>
+                  {readyButton.ready && <CheckIcon />}
+                </Button>
+              )
             )}
           </div>
 
-          {isLeader && !isRunning && !isComplete && !everyoneReady && (
-            <p className="pb-4 text-center text-sm text-muted-foreground">
-              Waiting for everyone's camera to be ready.
-            </p>
-          )}
           {error && (
             <p role="alert" className="pb-4 text-center text-sm text-destructive">
               {error}

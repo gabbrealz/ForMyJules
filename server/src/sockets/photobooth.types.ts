@@ -14,9 +14,9 @@ export type BoothScene = 'one-scene' | 'separate-cells';
 export type BoothStep = 1 | 2 | 3 | 4;
 
 /**
- * 'lobby': people are joining and nothing can be configured yet. The leader moves the group into
- * 'flow' (the four steps) with `begin`, once at least 2 people are present. Late joiners after
- * that go straight into the flow. The session returns to 'lobby' only when everyone has left.
+ * 'lobby': people are joining and nothing can be configured yet. The group moves into 'flow' (the
+ * four steps) once at least 2 people are present and all are ready. Late joiners after that go
+ * straight into the flow. The session returns to 'lobby' only when everyone has left.
  */
 export type BoothPhase = 'lobby' | 'flow';
 
@@ -84,40 +84,33 @@ export interface BoothMember {
   id: number;
   name: string;
   role: BoothRole;
-  /** 'waiting' = joined during a round; becomes 'active' when the next round can start. */
+  /** 'waiting' = joined during a round; becomes 'active' when that round is gone. */
   status: 'active' | 'waiting';
-  /** Set by the client: clock synced, camera running, tab visible. The round starts only when every active member is ready. */
+  /** Wants to move on (at the photos step before a round: ready to be photographed). */
   ready: boolean;
 }
 
 /**
  * The shared timeline. All times are in SERVER time (see `sync`).
  *
- * Shot i (0-based, firstShot <= i < shots) is captured at
- *   captureAt(i) = startAt + (i - firstShot + 1) * intervalMs
- * so the countdown for that shot runs from captureAt(i) - intervalMs to captureAt(i). Clients
- * derive the countdown number from their synced clock; there are no per-second messages.
- * Shots below `firstShot` were taken in an earlier part of the same round (after a `continue`).
+ * Shot i (0-based) is captured at
+ *   captureAt(i) = startAt + (i + 1) * intervalMs
+ * so the countdown for that shot runs from captureAt(i) - intervalMs to captureAt(i). Before
+ * `startAt` is the "get ready" countdown. Clients derive the numbers from their synced clock;
+ * there are no per-second messages.
  */
 export interface BoothRound {
-  /** 'complete' once the leader has moved on to the frame step with all shots taken. */
-  status: 'running' | 'stopped' | 'complete';
+  /** 'complete' once the group has moved on to the frame step. */
+  status: 'running' | 'complete';
   shots: number;
   intervalMs: number;
   startAt: number;
-  firstShot: number;
-  stoppedAt: number | null;
-  /**
-   * Number of shots that exist (indexes 0..taken-1). Decided by the server: after a stop it is
-   * the count of shots scheduled at or before `stoppedAt`. Null while running.
-   */
-  taken: number | null;
   /** Ids of the members taking part in this round. */
   roster: number[];
 }
 
 export interface BoothFinal {
-  /** Changes every time the leader shares a new final image. */
+  /** Changes every time a new final image is shared. */
   id: number;
   mime: BoothImageMime;
   size: number;
@@ -128,35 +121,48 @@ export interface BoothFinal {
   };
 }
 
+export type BoothVoteStep = 1 | 2 | 3;
+
+/** 'retake' throws the photos away; 'new-round' also clears the stickers. */
+export type BoothVoteReason = 'back' | 'retake' | 'new-round';
+
+/** An open proposal to go back. */
+export interface BoothVote {
+  id: number;
+  /** Who proposed it. */
+  by: number;
+  step: BoothVoteStep;
+  reason: BoothVoteReason;
+  yes: number[];
+  no: number[];
+  /** Server time. */
+  expiresAt: number;
+}
+
 export interface BoothState {
   /** Increases on every change. */
   v: number;
   phase: BoothPhase;
   /** Stays 1 in the lobby. */
   step: BoothStep;
-  /** The earliest-joined active member. Null only when the session is empty. */
-  leaderId: number | null;
   members: BoothMember[];
   config: BoothConfig;
   /** Kept apart from `config`, so two people editing different stickers don't overwrite each other. */
   stickers: BoothSticker[];
-  /** Null until the leader starts the countdown. */
+  /** Null until everyone is ready at the photos step. */
   round: BoothRound | null;
+  vote: BoothVote | null;
   final: BoothFinal | null;
 }
 
 export type BoothDeniedReason =
   | 'not_member'
-  | 'not_leader'
   /** Not allowed while a round is in progress. */
   | 'locked'
-  /** Not allowed until the leader has moved the group out of the lobby. */
+  /** Not allowed in the lobby. */
   | 'in_lobby'
-  /** The lobby needs at least 2 people before it can begin. */
-  | 'too_few'
   | 'bad_step'
   | 'no_layout'
-  | 'not_ready'
   | 'no_round'
   | 'no_final'
   | 'cannot_save'
@@ -167,7 +173,7 @@ export type BoothDeniedReason =
 
 export type BoothConfigPatch = Partial<Omit<BoothConfig, 'layoutId'>> & { layoutId?: string };
 
-/** Where the leader's pointer is. The same shape as the live-cursor feature's CursorPos. */
+/** Where a member's pointer is. The same shape as the live-cursor feature's CursorPos. */
 export type BoothCursorPos =
   | { a: string; x: number; y: number; fx: number; fy: number }
   | { a: null; fx: number; fy: number };
@@ -198,18 +204,9 @@ export type BoothClientMessage =
   | { f: 'booth'; t: 'sticker-update'; id: string; patch: BoothStickerPatch }
   | { f: 'booth'; t: 'sticker-remove'; id: string }
   | { f: 'booth'; t: 'sticker-front'; id: string }
-  // Leader only from here, except where noted.
-  /** Leaves the lobby for step 1. Refused with 'too_few' unless at least 2 people are present. */
-  | { f: 'booth'; t: 'begin' }
-  | { f: 'booth'; t: 'go'; step: BoothStep }
-  | { f: 'booth'; t: 'start' }
-  | { f: 'booth'; t: 'stop' }
-  /** After a stop: carry on with the remaining shots (everyone must be ready again). */
-  | { f: 'booth'; t: 'continue' }
-  /** Throw away this round's shots and final image; back to step 3, ready to start. */
-  | { f: 'booth'; t: 'retake' }
-  /** From step 4: back to step 1 for another round. */
-  | { f: 'booth'; t: 'new-round' }
+  /** Propose going back. Opens a vote. */
+  | { f: 'booth'; t: 'back'; step: BoothVoteStep; reason: BoothVoteReason }
+  | { f: 'booth'; t: 'vote'; id: number; yes: boolean }
   /** I have received this member's still. Every receiver sends one. */
   | { f: 'booth'; t: 'still-ack'; from: number; shot: number }
   // Any member from here.
@@ -230,7 +227,7 @@ export type BoothClientMessage =
 export type BoothBinaryClientHeader =
   /** Anyone's full-quality still for one shot. Relayed to every other member of the round. */
   | { f: 'booth'; t: 'still'; shot: number; mime: 'image/png' | 'image/webp' }
-  /** The leader's finished image. Relayed to every other active member. */
+  /** A finished image. Relayed to every other active member. */
   | { f: 'booth'; t: 'final'; mime: BoothImageMime };
 
 // --- Server -> client (text) ---------------------------------------------------------------

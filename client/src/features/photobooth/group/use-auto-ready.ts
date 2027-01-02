@@ -16,21 +16,22 @@ export function useTabVisible(): boolean {
 }
 
 /**
- * Tells the group whether this person is ready to be photographed, automatically: the camera
- * window is open, the camera is running and the tab is visible. Nobody presses a "ready" button.
- * Not being ready (or leaving) is reported too, so the leader never counts on someone who has gone.
+ * Whether this person can be photographed: the camera window is open, the camera is running and
+ * the tab is visible. Pressing Ready is up to them, but if this stops being true before the
+ * countdown, their Ready is taken back.
  */
-export function useAutoReady(windowOpen: boolean, cameraRunning: boolean) {
-  const { actions, joinStatus } = useBoothSessionContext()
+export function useCameraReadyGuard(windowOpen: boolean, cameraRunning: boolean) {
+  const { state, self, joinStatus, actions } = useBoothSessionContext()
   const visible = useTabVisible()
-  const ready = joinStatus === "joined" && windowOpen && cameraRunning && visible
+  const canBeReady = joinStatus === "joined" && windowOpen && cameraRunning && visible
+
+  // After the countdown, "ready" means the Next button, which has nothing to do with the camera.
+  const mustUnready = !canBeReady && state?.round === null && self?.ready === true
 
   const { setReady } = actions
   useEffect(() => {
-    setReady(ready)
-  }, [ready, setReady])
-  // Separate, so a change of `ready` sends one message, not "not ready" followed by "ready".
-  useEffect(() => () => setReady(false), [setReady])
+    if (mustUnready) setReady(false)
+  }, [mustUnready, setReady])
 
-  return { ready, visible }
+  return { canBeReady, visible }
 }

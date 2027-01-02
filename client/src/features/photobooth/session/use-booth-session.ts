@@ -13,8 +13,9 @@ import type {
   BoothDeniedReason,
   BoothMember,
   BoothState,
-  BoothStep,
   BoothStickerPatch,
+  BoothVoteReason,
+  BoothVoteStep,
 } from "./types"
 
 /** Pings sent right after joining, so the clock is usable within about two seconds. */
@@ -31,31 +32,20 @@ export type BoothRefusal = "full" | "already_joined"
 export type BoothDenied = {
   /** Increases for every denial, so the same reason twice in a row is still a new event. */
   id: number
-  /** The request that was refused ('config', 'start', ...). */
+  /** The request that was refused ('config', 'ready', ...). */
   for: string
   reason: BoothDeniedReason
 }
 
-/** The requests a person can make. The server decides who is allowed: the others get `denied`. */
+/** The requests a person can make. The server decides what is allowed: otherwise `denied`. */
 export type BoothActions = {
-  /** Leader: leave the lobby for step 1 (needs 2 people). */
-  begin: () => void
   /** Everyone: change layout, experience or frame colour. */
   setConfig: (patch: BoothConfigPatch) => void
-  /** Leader: move to another step. */
-  go: (step: BoothStep) => void
-  /** Leader: start the shared countdown (needs everyone ready). */
-  start: () => void
-  /** Leader: stop the countdown. */
-  stop: () => void
-  /** Leader: after a stop, carry on with the remaining shots. */
-  continueRound: () => void
-  /** Leader: throw the round away and go back to step 3. */
-  retake: () => void
-  /** Leader: from the frame step, back to step 1. */
-  newRound: () => void
-  /** Everyone: my camera is running and visible (or not). */
+  /** Everyone: I want to move on (or not any more). The group moves when all do. */
   setReady: (ready: boolean) => void
+  /** Propose going back; the others vote. */
+  propose: (step: BoothVoteStep, reason: BoothVoteReason) => void
+  vote: (id: number, yes: boolean) => void
   /** Everyone, at the frame step: one request per sticker change. */
   addSticker: (sticker: Placement) => void
   updateSticker: (id: string, patch: BoothStickerPatch) => void
@@ -83,7 +73,6 @@ export type BoothSession = {
   self: BoothMember | null
   /** Everything the server knows. Null until joined. Never edit it: send a request instead. */
   state: BoothState | null
-  isLeader: boolean
   /** The clock estimate has enough samples for the countdown to be trusted. */
   clockReady: boolean
   /** The server's clock, as far as it can be told. Place the shared timeline with it. */
@@ -186,14 +175,9 @@ export function useBoothSession(enabled = true): BoothSession {
       boothChannel.send(message)
     }
     return {
-      begin: () => send({ f: "booth", t: "begin" }),
       setConfig: (patch) => send({ f: "booth", t: "config", patch }),
-      go: (step) => send({ f: "booth", t: "go", step }),
-      start: () => send({ f: "booth", t: "start" }),
-      stop: () => send({ f: "booth", t: "stop" }),
-      continueRound: () => send({ f: "booth", t: "continue" }),
-      retake: () => send({ f: "booth", t: "retake" }),
-      newRound: () => send({ f: "booth", t: "new-round" }),
+      propose: (step, reason) => send({ f: "booth", t: "back", step, reason }),
+      vote: (id, yes) => send({ f: "booth", t: "vote", id, yes }),
       setReady: (ready) => send({ f: "booth", t: "ready", ready }),
       addSticker: (sticker) => send({ f: "booth", t: "sticker-add", sticker }),
       updateSticker: (id, patch) =>
@@ -222,7 +206,6 @@ export function useBoothSession(enabled = true): BoothSession {
     me,
     self,
     state,
-    isLeader: me !== null && state?.leaderId === me,
     clockReady,
     serverNow,
     denied,

@@ -14,20 +14,20 @@ import { LAYOUTS } from "../constants"
 import { useBoothSessionContext } from "../session/booth-session-context"
 import { describeDenied } from "./denied-message"
 import { GroupRoster } from "./group-roster"
-import { WaitingForLeader } from "./waiting-for-leader"
+import { useReadyToggle } from "./use-ready-toggle"
 
 /**
- * Step 1 of the group flow. Anyone can change the layout and everyone sees it at once; only the
- * leader moves on. The solo ChooseLayoutStep is untouched.
+ * Step 1 of the group flow. Anyone can change the layout and everyone sees it at once; the group
+ * moves on when everyone has pressed Next. The solo ChooseLayoutStep is untouched.
  */
 export function GroupLayoutStep({ onExit }: { onExit: () => void }) {
-  const { state, isLeader, denied, actions } = useBoothSessionContext()
+  const { state, denied, actions } = useBoothSessionContext()
+  const next = useReadyToggle()
+  const { theme } = useTheme()
   if (!state) return null
 
   const { layoutId } = state.config
-  const error = describeDenied(denied, ["go", "config"])
-
-  const { theme } = useTheme()
+  const error = describeDenied(denied, ["ready", "config"])
 
   return (
     <Card className="@container">
@@ -72,11 +72,12 @@ export function GroupLayoutStep({ onExit }: { onExit: () => void }) {
       </CardContent>
 
       <CardFooter>
-        {isLeader ? (
-          <StepActions onNext={() => actions.go(2)} nextDisabled={!layoutId} />
-        ) : (
-          <WaitingForLeader what="to continue" />
-        )}
+        <StepActions
+          onNext={next.toggle}
+          nextCount={next.count}
+          nextPressed={next.ready}
+          nextDisabled={!layoutId || next.blocked}
+        />
       </CardFooter>
     </Card>
   )

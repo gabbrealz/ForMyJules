@@ -41,7 +41,6 @@ import { describeDenied } from "./denied-message"
 import { renderGroupFrame } from "./render-group-frame"
 import type { GroupStills } from "./use-group-stills"
 import { useGroupStickers } from "./use-group-stickers"
-import { WaitingForLeader } from "./waiting-for-leader"
 import { useBackdrop } from "../hooks/use-backdrop"
 import { useGroupFrameImages } from "../hooks/use-group-frame-images.ts"
 
@@ -76,7 +75,7 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
   const navigate = useNavigate()
   const user = useRequiredUser()
   const canSave = canManagePhotos(user)
-  const { state, me, self, isLeader, denied, actions } = useBoothSessionContext()
+  const { state, me, self, denied, actions } = useBoothSessionContext()
 
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -100,7 +99,7 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
   const rosterIds = round?.roster ?? (state?.members.filter(m => m.status === "active").map(m => m.id) ?? [])
   const layerOrder = state?.config.layerOrder ?? rosterIds;
   const { images, complete: stillsComplete } = useGroupFrameImages(stills, rosterIds, total)
-  // The leader's backdrop is drawn behind the cutouts here, so a backdrop image still on its way
+  // The chosen backdrop is drawn behind the cutouts here, so a backdrop image still on its way
   // counts as unfinished: saving or downloading now would leave it out.
   const { backdrop, isLoading: backdropLoading } = useBackdrop(state?.config.backgroundMode)
   const filter = getFilter(state?.config.filterId ?? "none").css
@@ -216,7 +215,8 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
   const savingByMe = isSaving && final?.save.by === me
   const isDone = saveStatus === "saved"
   const controlsLocked = isSaving || isDone
-  const error = localError ?? describeDenied(denied, ["save-claim", "new-round", "go", "sticker-add"])
+  const error = localError ?? describeDenied(denied, ["save-claim", "back", "sticker-add"])
+  const voting = state.vote !== null
 
   return (
     <Card className="@container">
@@ -332,19 +332,16 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
               >
                 <DownloadIcon /> Download
               </Button>
-              {isLeader ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  hasRipple={true}
-                  className={FOOTER_BUTTON_CLASS}
-                  onClick={actions.newRound}
-                >
-                  <RefreshCwIcon /> Take more photos
-                </Button>
-              ) : (
-                <WaitingForLeader what="to start another round" />
-              )}
+              <Button
+                type="button"
+                variant="outline"
+                hasRipple={true}
+                className={FOOTER_BUTTON_CLASS}
+                onClick={() => actions.propose(1, "new-round")}
+                disabled={voting}
+              >
+                <RefreshCwIcon /> Take more photos
+              </Button>
               <Button
                 type="button"
                 hasRipple={true}
@@ -357,21 +354,17 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
           </div>
         ) : (
           <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-            {isLeader ? (
-              <Button
-                type="button"
-                variant="outline"
-                hasRipple={true}
-                className={FOOTER_BUTTON_CLASS}
-                // The server has no way back to the photos step except throwing the round away.
-                onClick={actions.retake}
-                disabled={isSaving}
-              >
-                <ArrowLeftIcon /> Retake photos
-              </Button>
-            ) : (
-              <WaitingForLeader what="to continue" />
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              hasRipple={true}
+              className={FOOTER_BUTTON_CLASS}
+              // The photos are kept: retaking them is a separate button on that step.
+              onClick={() => actions.propose(3, "back")}
+              disabled={isSaving || voting}
+            >
+              <ArrowLeftIcon /> Back
+            </Button>
 
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               <Button
@@ -389,7 +382,7 @@ export function GroupFrameStep({ stills, onExit }: { stills: GroupStills, onExit
                 hasRipple={true}
                 className={FOOTER_BUTTON_CLASS}
                 onClick={actions.claimSave}
-                disabled={!complete || !canSave || isSaving}
+                disabled={!complete || !canSave || isSaving || voting}
               >
                 {savingByMe ? <Spinner /> : <UploadIcon />}
                 {savingByMe ? "Saving…" : "Save to gallery"}

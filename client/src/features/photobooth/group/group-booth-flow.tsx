@@ -21,13 +21,15 @@ import type { PackSource } from "../rtc/alpha-pack"
 import { useAlphaPacker } from "../rtc/use-alpha-packer"
 import { usePeerMesh } from "../rtc/use-peer-mesh"
 import { useBoothSessionContext } from "../session/booth-session-context"
-import type { BoothStep } from "../session/types"
+import type { BoothVoteStep } from "../session/types"
 import { GroupExperienceStep } from "./group-experience-step"
 import { GroupFrameStep } from "./group-frame-step"
 import { GroupLayoutStep } from "./group-layout-step"
 import { GroupPhotosStep } from "./group-photos-step"
 import { sceneAnchor } from "./scene-anchor"
 import { useGroupStills } from "./use-group-stills"
+import { useShooting } from "./use-round-clock"
+import { VoteBanner } from "./vote-banner"
 
 // Same four steps as the solo flow, driven by the server's `step` instead of local state.
 const STEPS = [
@@ -40,12 +42,14 @@ const STEPS = [
 const INDICATORS = { completed: <CheckIcon className="size-3.5" /> }
 
 /**
- * The shared steps, shown once the leader starts from the waiting room. The server decides which
- * step the group is on; everyone's stepper follows it, and only the leader can move it.
+ * The shared steps, shown once everyone is ready in the waiting room. The server decides which
+ * step the group is on and everyone's stepper follows it. Forward is one step at a time, with each
+ * step's Next; clicking an earlier step asks the others to go back there.
  */
 export function GroupBoothFlow({ onExit }: { onExit: () => void }) {
-  const { state, me, isLeader, actions } = useBoothSessionContext()
+  const { state, me, actions } = useBoothSessionContext()
   const step = state?.step ?? 1
+  const shooting = useShooting(state?.round ?? null)
 
   // Like the solo flow: the camera only runs while a step needs it, and the stream carries over
   // from the experience step to the photos step.
@@ -86,12 +90,9 @@ export function GroupBoothFlow({ onExit }: { onExit: () => void }) {
 
   if (!state) return null
 
-  const hasLayout = state.config.layoutId !== null
-  // The server only lets the leader jump between steps 1 to 3 while there is no round. Once there
-  // is one, the buttons inside the steps (Next, Retake, Take more photos) move the group instead,
-  // and the frame step is reached only through the photos step's Next.
+  // Only earlier steps can be clicked, and not while a vote or a countdown is under way.
   const isLocked = (target: number) =>
-    !isLeader || state.round !== null || target >= 4 || (target >= 2 && !hasLayout)
+    target > step || (target < step && (state.vote !== null || shooting))
 
   return (
     <div className="flex flex-col gap-4">
@@ -108,10 +109,12 @@ export function GroupBoothFlow({ onExit }: { onExit: () => void }) {
         />
       )}
 
+      <VoteBanner />
+
       <Stepper
         value={step}
-        onValueChange={(next) => {
-          if (isLeader) actions.go(next as BoothStep)
+        onValueChange={(target) => {
+          if (target < step) actions.propose(target as BoothVoteStep, "back")
         }}
         indicators={INDICATORS}
         className="space-y-6"

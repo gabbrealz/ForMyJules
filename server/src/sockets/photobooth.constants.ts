@@ -56,9 +56,12 @@ export const BOOTH_BACKGROUND_MODES = ['origin', 'color', 'local', 'cloud'] as c
 
 // --- Countdown -----------------------------------------------------------------------------
 
-// How far in the future the server puts the start of the timeline, so every client has time
-// to receive it before the first countdown tick (starting value).
-export const BOOTH_START_LEAD_MS = 1_500;
+// The "get ready" countdown between everyone pressing Ready and the first shot's countdown.
+// The clients show it as 3, 2, 1.
+export const BOOTH_START_LEAD_MS = 3_000;
+
+// How long people have to answer a go-back vote.
+export const BOOTH_VOTE_MS = 10_000;
 
 // A still can arrive a little before the server's clock reaches its shot's capture time, because
 // clocks are only synced to ~50 ms. Allow that much slack before calling a still "too early".
@@ -69,7 +72,7 @@ export const BOOTH_STILL_EARLY_TOLERANCE_MS = 500;
 // Sends of one still per shot (the first try plus retries) before the server stops relaying.
 export const BOOTH_MAX_STILL_ATTEMPTS_PER_SHOT = 3;
 
-// How many times the leader may share a final image in one round (re-sharing after a frame colour change).
+// How many times members may share a final image in one round (re-sharing after a frame colour change).
 export const BOOTH_MAX_FINAL_SHARES = 5;
 
 // A member may ask for the final image again at most this often.

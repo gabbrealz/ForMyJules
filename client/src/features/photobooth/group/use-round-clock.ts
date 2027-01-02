@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useReducer, useRef, useState } from "react"
 
 import { useBoothSessionContext } from "../session/booth-session-context"
 import type { BoothRound } from "../session/types"
@@ -27,6 +27,29 @@ export function useServerNow(active: boolean): number {
   return now
 }
 
+/** Lets the server see the last shot as taken before anyone is offered the next move. */
+export const FINISH_MARGIN_MS = 300
+
+/**
+ * Is a countdown still taking photos? Re-renders once, when it ends, rather than ticking.
+ */
+export function useShooting(round: BoothRound | null): boolean {
+  const { serverNow } = useBoothSessionContext()
+  const [, rerender] = useReducer((value: number) => value + 1, 0)
+  const end =
+    round?.status === "running"
+      ? captureAt(round, round.shots - 1) + FINISH_MARGIN_MS
+      : null
+
+  useEffect(() => {
+    if (end === null) return
+    const timer = window.setTimeout(rerender, Math.max(0, end - serverNow()) + 20)
+    return () => window.clearTimeout(timer)
+  }, [end, serverNow])
+
+  return end !== null && serverNow() < end
+}
+
 type ShotSchedulerOptions = {
   round: BoothRound | null
   /** Only while this person can actually take photos (camera running, window open, in the round). */
@@ -51,7 +74,6 @@ export function useShotScheduler({ round, enabled, onShot }: ShotSchedulerOption
 
   const running = round?.status === "running"
   const startAt = round?.startAt
-  const firstShot = round?.firstShot
   const intervalMs = round?.intervalMs
   const shots = round?.shots
 
@@ -60,18 +82,17 @@ export function useShotScheduler({ round, enabled, onShot }: ShotSchedulerOption
       !enabled ||
       !running ||
       startAt === undefined ||
-      firstShot === undefined ||
       intervalMs === undefined ||
       shots === undefined
     ) {
       return
     }
 
-    const timeline = { startAt, firstShot, intervalMs }
+    const timeline = { startAt, intervalMs }
     const now = serverNow()
     const timers: number[] = []
 
-    for (let shot = firstShot; shot < shots; shot += 1) {
+    for (let shot = 0; shot < shots; shot += 1) {
       const delay = captureAt(timeline, shot) - now
       if (delay < -LATE_GRACE_MS) continue
       timers.push(
@@ -80,5 +101,5 @@ export function useShotScheduler({ round, enabled, onShot }: ShotSchedulerOption
     }
 
     return () => timers.forEach((timer) => window.clearTimeout(timer))
-  }, [enabled, running, startAt, firstShot, intervalMs, shots, serverNow])
+  }, [enabled, running, startAt, intervalMs, shots, serverNow])
 }

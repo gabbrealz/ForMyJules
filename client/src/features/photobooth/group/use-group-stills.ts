@@ -17,7 +17,7 @@ const RETRY_AFTER_FAILURE_MS = 1_000
 export type StillEntry = { blob: Blob; url: string }
 
 export type GroupStills = {
-  /** Changes whenever a still arrives or is dropped. Use it as an effect / memo dependency. */
+  /** Changes whenever a still arrives or they are dropped. Use it as an effect / memo dependency. */
   version: number
   /** One person's still for one shot, or undefined if it has not arrived. */
   get: (memberId: number, shot: number) => StillEntry | undefined
@@ -182,31 +182,14 @@ export function useGroupStills(): GroupStills {
     }
   }, [send])
 
-  // No round, no stills. Also drop shots past the cut-off when a round is stopped early.
+  // No round, no stills.
   const hasRound = state?.round != null
-  const taken = state?.round?.taken ?? null
   useEffect(() => {
-    if (!hasRound) {
-      if (store.current.size > 0) {
-        clearAll()
-        bump()
-      }
-      return
+    if (!hasRound && store.current.size > 0) {
+      clearAll()
+      bump()
     }
-    if (taken === null) return
-
-    let dropped = false
-    for (const shots of store.current.values()) {
-      for (const [shot, entry] of shots) {
-        if (shot >= taken) {
-          URL.revokeObjectURL(entry.url)
-          shots.delete(shot)
-          dropped = true
-        }
-      }
-    }
-    if (dropped) bump()
-  }, [hasRound, taken, clearAll])
+  }, [hasRound, clearAll])
 
   useEffect(() => clearAll, [clearAll])
 

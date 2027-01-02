@@ -16,8 +16,8 @@ export type BoothScene = "one-scene" | "separate-cells"
 export type BoothStep = 1 | 2 | 3 | 4
 
 /**
- * 'lobby': people are joining and nothing can be configured yet. The leader moves the group into
- * 'flow' (the four steps) with `begin`, once at least 2 people are present.
+ * 'lobby': people are joining and nothing can be configured yet. The group moves into 'flow' (the
+ * four steps) once at least 2 people are present and all are ready.
  */
 export type BoothPhase = "lobby" | "flow"
 
@@ -60,19 +60,16 @@ export type BoothMember = {
 }
 
 /**
- * The shared timeline, in SERVER time. Shot i (firstShot <= i < shots) is captured at
- *   captureAt(i) = startAt + (i - firstShot + 1) * intervalMs
- * and its countdown runs from captureAt(i) - intervalMs to captureAt(i).
+ * The shared timeline, in SERVER time. Shot i is captured at
+ *   captureAt(i) = startAt + (i + 1) * intervalMs
+ * and its countdown runs from captureAt(i) - intervalMs to captureAt(i). Before `startAt` is the
+ * "get ready" countdown.
  */
 export type BoothRound = {
-  status: "running" | "stopped" | "complete"
+  status: "running" | "complete"
   shots: number
   intervalMs: number
   startAt: number
-  firstShot: number
-  stoppedAt: number | null
-  /** Number of shots that exist (indexes 0..taken-1). Null while running. */
-  taken: number | null
   /** Ids of the members taking part in this round. */
   roster: number[]
 }
@@ -84,29 +81,43 @@ export type BoothFinal = {
   save: { status: "none" | "saving" | "saved"; by: number | null }
 }
 
+export type BoothVoteStep = 1 | 2 | 3
+
+/** 'retake' throws the photos away; 'new-round' also clears the stickers. */
+export type BoothVoteReason = "back" | "retake" | "new-round"
+
+/** An open proposal to go back. */
+export type BoothVote = {
+  id: number
+  by: number
+  step: BoothVoteStep
+  reason: BoothVoteReason
+  yes: number[]
+  no: number[]
+  /** Server time. */
+  expiresAt: number
+}
+
 export type BoothState = {
   /** Increases on every change. */
   v: number
   phase: BoothPhase
   step: BoothStep
-  leaderId: number | null
   members: BoothMember[]
   config: BoothConfig
   /** Stickers on the frame, bottom one first. */
   stickers: Placement[]
   round: BoothRound | null
+  vote: BoothVote | null
   final: BoothFinal | null
 }
 
 export type BoothDeniedReason =
   | "not_member"
-  | "not_leader"
   | "locked"
   | "in_lobby"
-  | "too_few"
   | "bad_step"
   | "no_layout"
-  | "not_ready"
   | "no_round"
   | "no_final"
   | "cannot_save"
@@ -124,7 +135,7 @@ export type BoothConfigPatch = Partial<Omit<BoothConfig, "layoutId">> & {
 }
 
 /**
- * Where the leader's pointer is. Same shape as the live-cursor feature's CursorPos: `x`/`y` are
+ * Where a member's pointer is. Same shape as the live-cursor feature's CursorPos: `x`/`y` are
  * fractions of the anchor element's box, `fx`/`fy` fractions of the page; `a` is null off-anchor.
  */
 export type BoothCursorPos =
@@ -159,14 +170,9 @@ export type BoothClientMessage =
   | { f: "booth"; t: "sticker-update"; id: string; patch: BoothStickerPatch }
   | { f: "booth"; t: "sticker-remove"; id: string }
   | { f: "booth"; t: "sticker-front"; id: string }
-  // Leader only from here, except where noted.
-  | { f: "booth"; t: "begin" }
-  | { f: "booth"; t: "go"; step: BoothStep }
-  | { f: "booth"; t: "start" }
-  | { f: "booth"; t: "stop" }
-  | { f: "booth"; t: "continue" }
-  | { f: "booth"; t: "retake" }
-  | { f: "booth"; t: "new-round" }
+  /** Propose going back. Opens a vote. */
+  | { f: "booth"; t: "back"; step: BoothVoteStep; reason: BoothVoteReason }
+  | { f: "booth"; t: "vote"; id: number; yes: boolean }
   /** Any member: where my pointer is. Lossy, rate-limited by the server. */
   | { f: "booth"; t: "cursor"; pos: BoothCursorPos }
   | { f: "booth"; t: "cursor-leave" }

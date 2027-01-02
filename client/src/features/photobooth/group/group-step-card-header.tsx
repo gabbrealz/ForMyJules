@@ -5,7 +5,7 @@ import { CardHeader, CardTitle, CardDescription } from "#components/ui/card"
 
 interface GroupStepCardHeaderProps {
   title: string
-  description: string
+  description?: string
   onExit: () => void
 }
 
@@ -14,7 +14,7 @@ export function GroupStepCardHeader({ title, description, onExit }: GroupStepCar
     <div className="grid gap-4 @md:grid-cols-[minmax(0,1fr)_auto]">
       <CardHeader>
         <CardTitle className="font-heading">{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
       <span className="mr-6 place-self-end @md:place-self-auto">
         <Button

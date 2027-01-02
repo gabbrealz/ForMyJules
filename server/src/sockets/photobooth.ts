@@ -53,7 +53,7 @@ function broadcastState(): void {
 
 function deny(conn: SocketConnection, op: string, reason: BoothDeniedReason): void {
   hub.sendReliable(conn, encode({ f: FEATURE, t: 'denied', for: op, reason }));
-  // Usually a stale screen (the leader changed, a round started): give it the truth to render.
+  // Usually a stale screen (a vote opened, a round started): give it the truth to render.
   if (session.isMember(conn.id)) hub.sendReliable(conn, stateJson());
 }
 
@@ -67,7 +67,30 @@ function apply(conn: SocketConnection, op: string, run: () => Result): boolean {
   }
   if (session.currentVersion !== before) broadcastState();
   syncSaveTimer();
+  syncVoteTimer();
   return true;
+}
+
+// --- Vote timer ----------------------------------------------------------------------------
+
+let voteTimer: { id: number; handle: NodeJS.Timeout } | null = null;
+
+function syncVoteTimer(): void {
+  const vote = session.openVote();
+  if (voteTimer?.id === vote?.id) return;
+
+  if (voteTimer) clearTimeout(voteTimer.handle);
+  voteTimer = null;
+  if (!vote) return;
+
+  const handle = setTimeout(() => {
+    voteTimer = null;
+    const before = session.currentVersion;
+    session.expireVote(vote.id);
+    if (session.currentVersion !== before) broadcastState();
+  }, Math.max(0, vote.expiresAt - serverNow()));
+  handle.unref();
+  voteTimer = { id: vote.id, handle };
 }
 
 // --- Save claims ---------------------------------------------------------------------------
@@ -132,6 +155,7 @@ function leave(conn: SocketConnection): void {
   session.leave(conn.id); // always changes the state for a member
   broadcastState();
   syncSaveTimer();
+  syncVoteTimer();
 }
 
 // --- Images --------------------------------------------------------------------------------
@@ -187,9 +211,6 @@ export const photobooth: SocketFeature = {
       case 'ready':
         apply(conn, 'ready', () => session.setReady(conn.id, msg.ready));
         return;
-      case 'begin':
-        apply(conn, 'begin', () => session.begin(conn.id));
-        return;
       case 'cursor': {
         // Every member's pointer is shared. Moves arriving faster than the limit are dropped.
         if (!session.isMember(conn.id)) return;
@@ -219,23 +240,11 @@ export const photobooth: SocketFeature = {
       case 'sticker-front':
         apply(conn, msg.t, () => session.bringStickerToFront(conn.id, msg.id));
         return;
-      case 'go':
-        apply(conn, 'go', () => session.go(conn.id, msg.step));
+      case 'back':
+        apply(conn, 'back', () => session.propose(conn.id, msg.step, msg.reason));
         return;
-      case 'start':
-        apply(conn, 'start', () => session.start(conn.id));
-        return;
-      case 'stop':
-        apply(conn, 'stop', () => session.stop(conn.id));
-        return;
-      case 'continue':
-        apply(conn, 'continue', () => session.continue(conn.id));
-        return;
-      case 'retake':
-        apply(conn, 'retake', () => session.retake(conn.id));
-        return;
-      case 'new-round':
-        apply(conn, 'new-round', () => session.newRound(conn.id));
+      case 'vote':
+        apply(conn, 'vote', () => session.castVote(conn.id, msg.id, msg.yes));
         return;
       case 'save-claim':
         apply(conn, 'save-claim', () => session.claimSave(conn.id));
@@ -325,7 +334,7 @@ export const photobooth: SocketFeature = {
       return;
     }
 
-    // The leader's finished image: keep one copy in memory and send it to everyone else.
+    // A finished image: keep one copy in memory and send it to everyone else.
     const shared = apply(conn, 'final', () => session.setFinal(conn.id, header.mime, payload));
     if (!shared) return;
 

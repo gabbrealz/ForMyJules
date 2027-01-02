@@ -1,5 +1,5 @@
 import { cn } from "cn"
-import { ArrowLeftIcon, CrownIcon, PlayIcon, UsersIcon } from "lucide-react"
+import { ArrowLeftIcon, CheckIcon, UsersIcon } from "lucide-react"
 
 import { Badge } from "#components/ui/badge"
 import { Button } from "#components/ui/button"
@@ -13,15 +13,10 @@ import {
 } from "#components/ui/card"
 import { Spinner } from "#components/ui/spinner"
 
+import { useReadyToggle } from "../group/use-ready-toggle"
 import { useBoothSessionContext } from "../session/booth-session-context"
 import { BOOTH_MAX_MEMBERS, BOOTH_MIN_MEMBERS } from "../session/constants"
-import type { BoothDeniedReason } from "../session/types"
-import { STEP_BUTTON_CLASS } from "./step-actions"
-
-const BEGIN_DENIED: Partial<Record<BoothDeniedReason, string>> = {
-  too_few: `You need at least ${BOOTH_MIN_MEMBERS} people to start.`,
-  not_leader: "Only the leader can start.",
-}
+import { STEP_BUTTON_CLASS, StepActions } from "./step-actions"
 
 type BoothLobbyProps = {
   /** Back to the mode choice. Leaves the session. */
@@ -30,11 +25,11 @@ type BoothLobbyProps = {
 
 /**
  * The waiting room, shown after choosing "With others" and before the steps. Everyone sees who is
- * here; only the leader (the first person in) can start, and only with enough people.
+ * here; the steps begin when there are enough people and all have pressed Ready.
  */
 export function BoothLobby({ onExit }: BoothLobbyProps) {
-  const { joinStatus, refusal, connection, state, me, isLeader, denied, actions } =
-    useBoothSessionContext()
+  const { joinStatus, refusal, connection, state, me } = useBoothSessionContext()
+  const next = useReadyToggle()
 
   if (joinStatus === "refused") {
     return (
@@ -65,21 +60,13 @@ export function BoothLobby({ onExit }: BoothLobbyProps) {
     )
   }
 
-  const { members, leaderId } = state
-  const leader = members.find((member) => member.id === leaderId)
+  const { members } = state
   const canBegin = members.length >= BOOTH_MIN_MEMBERS
-  const beginError =
-    denied?.for === "begin" ? (BEGIN_DENIED[denied.reason] ?? null) : null
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="font-heading">Waiting room</CardTitle>
-        <CardDescription>
-          {isLeader
-            ? `You're the leader. Start when everyone has joined (at least ${BOOTH_MIN_MEMBERS} people).`
-            : `Waiting for ${leader?.name ?? "the leader"} to start.`}
-        </CardDescription>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-4">
@@ -104,10 +91,8 @@ export function BoothLobby({ onExit }: BoothLobbyProps) {
                 {member.name}
               </span>
               {member.id === me && <Badge variant="outline">You</Badge>}
-              {member.id === leaderId && (
-                <Badge variant="secondary">
-                  <CrownIcon /> Leader
-                </Badge>
+              {member.ready && (
+                <CheckIcon className="size-4 text-primary" aria-label="Ready" />
               )}
             </li>
           ))}
@@ -118,39 +103,17 @@ export function BoothLobby({ onExit }: BoothLobbyProps) {
             Waiting for someone else to join…
           </p>
         )}
-        {beginError && (
-          <p role="alert" className="text-sm text-destructive">
-            {beginError}
-          </p>
-        )}
       </CardContent>
 
       <CardFooter>
-        <div className="flex w-full items-center justify-between gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            className={STEP_BUTTON_CLASS}
-            onClick={onExit}
-          >
-            <ArrowLeftIcon /> Back
-          </Button>
-
-          {isLeader ? (
-            <Button
-              type="button"
-              className={STEP_BUTTON_CLASS}
-              onClick={actions.begin}
-              disabled={!canBegin}
-            >
-              <PlayIcon /> Start
-            </Button>
-          ) : (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Spinner className="size-4" /> Waiting for the leader
-            </p>
-          )}
-        </div>
+        <StepActions
+          onBack={onExit}
+          onNext={next.toggle}
+          nextLabel="Ready"
+          nextCount={next.count}
+          nextPressed={next.ready}
+          nextDisabled={!canBegin}
+        />
       </CardFooter>
     </Card>
   )

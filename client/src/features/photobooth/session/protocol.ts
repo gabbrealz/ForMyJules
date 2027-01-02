@@ -14,6 +14,7 @@ import type {
   BoothState,
   BoothStep,
   BoothStillServerHeader,
+  BoothVote,
 } from "./types"
 
 export const BOOTH_FEATURE = "booth" as const
@@ -38,13 +39,10 @@ const ROLES: readonly BoothRole[] = ["admin", "partner", "guest"]
 const MIMES: readonly BoothImageMime[] = ["image/png", "image/webp", "image/jpeg"]
 const REASONS: readonly BoothDeniedReason[] = [
   "not_member",
-  "not_leader",
   "locked",
   "in_lobby",
-  "too_few",
   "bad_step",
   "no_layout",
-  "not_ready",
   "no_round",
   "no_final",
   "cannot_save",
@@ -117,25 +115,22 @@ function parseConfig(value: unknown): BoothConfig | null {
 
 function parseRound(value: unknown): BoothRound | null {
   if (!isRecord(value)) return null
-  const { status, shots, intervalMs, startAt, firstShot, stoppedAt, taken, roster } = value
-  if (status !== "running" && status !== "stopped" && status !== "complete") {
-    return null
-  }
+  const { status, shots, intervalMs, startAt, roster } = value
+  if (status !== "running" && status !== "complete") return null
   if (!isNumber(shots) || !isNumber(intervalMs) || !isNumber(startAt)) return null
-  if (!isNumber(firstShot)) return null
-  if (stoppedAt !== null && !isNumber(stoppedAt)) return null
-  if (taken !== null && !isNumber(taken)) return null
   if (!Array.isArray(roster) || !roster.every(isId)) return null
-  return {
-    status,
-    shots,
-    intervalMs,
-    startAt,
-    firstShot,
-    stoppedAt,
-    taken,
-    roster: roster as number[],
-  }
+  return { status, shots, intervalMs, startAt, roster: roster as number[] }
+}
+
+function parseVote(value: unknown): BoothVote | null {
+  if (!isRecord(value)) return null
+  const { id, by, step, reason, yes, no, expiresAt } = value
+  if (!isId(id) || !isId(by) || !isNumber(expiresAt)) return null
+  if (step !== 1 && step !== 2 && step !== 3) return null
+  if (reason !== "back" && reason !== "retake" && reason !== "new-round") return null
+  if (!Array.isArray(yes) || !yes.every(isId)) return null
+  if (!Array.isArray(no) || !no.every(isId)) return null
+  return { id, by, step, reason, yes: yes as number[], no: no as number[], expiresAt }
 }
 
 function parseFinal(value: unknown): BoothFinal | null {
@@ -165,12 +160,11 @@ function parseSticker(value: unknown): Placement | null {
 
 function parseState(value: unknown): BoothState | null {
   if (!isRecord(value)) return null
-  const { v, phase, step, leaderId, members, config, stickers, round, final } = value
+  const { v, phase, step, members, config, stickers, round, vote, final } = value
   if (!isNumber(v)) return null
   if (phase !== "lobby" && phase !== "flow") return null
   const parsedStep = parseStep(step)
   if (!parsedStep) return null
-  if (leaderId !== null && !isId(leaderId)) return null
   if (!Array.isArray(members)) return null
 
   const parsedMembers = members.map(parseMember)
@@ -184,6 +178,8 @@ function parseState(value: unknown): BoothState | null {
 
   const parsedRound = round === null ? null : parseRound(round)
   if (round !== null && !parsedRound) return null
+  const parsedVote = vote === null ? null : parseVote(vote)
+  if (vote !== null && !parsedVote) return null
   const parsedFinal = final === null ? null : parseFinal(final)
   if (final !== null && !parsedFinal) return null
 
@@ -191,11 +187,11 @@ function parseState(value: unknown): BoothState | null {
     v,
     phase,
     step: parsedStep,
-    leaderId,
     members: parsedMembers as BoothMember[],
     config: parsedConfig,
     stickers: parsedStickers as Placement[],
     round: parsedRound,
+    vote: parsedVote,
     final: parsedFinal,
   }
 }

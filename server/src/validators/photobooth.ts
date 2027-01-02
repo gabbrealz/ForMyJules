@@ -20,7 +20,7 @@ const hexColor = z
   .regex(/^#[0-9a-f]{6}$/i, 'Invalid colour')
   .transform((value) => value.toLowerCase());
 
-// The backdrop behind everyone's cutout. The leader's choice is shown on every screen, and an
+// The backdrop behind everyone's cutout. The chosen one is shown on every screen, and an
 // image address ends up in each client's canvas and CSS, so it is checked closely: a bundled
 // image of the app ('local') or one of this app's own Cloudinary uploads ('cloud'), and never a
 // character that could close a CSS url(...) or smuggle in other styles.
@@ -82,7 +82,7 @@ const configPatchSchema = z
   })
   .refine((patch) => Object.keys(patch).length > 0, { message: 'Empty patch' });
 
-// Where the leader's pointer is: the live-cursor feature's position (fractions of an anchor's box,
+// Where a member's pointer is: the live-cursor feature's position (fractions of an anchor's box,
 // plus fractions of the page as a fallback).
 const cursorPosSchema = z.union([
   z.object({ a: z.string().regex(ANCHOR_REGEX), x: unit, y: unit, fx: unit, fy: unit }),
@@ -110,7 +110,6 @@ export const boothMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('leave') }),
   z.object({ t: z.literal('sync'), c: z.number().finite() }),
   z.object({ t: z.literal('ready'), ready: z.boolean() }),
-  z.object({ t: z.literal('begin') }),
   z.object({ t: z.literal('cursor'), pos: cursorPosSchema }),
   z.object({ t: z.literal('cursor-leave') }),
   z.object({ t: z.literal('config'), patch: configPatchSchema }),
@@ -119,14 +118,11 @@ export const boothMessageSchema = z.discriminatedUnion('t', [
   z.object({ t: z.literal('sticker-remove'), id: stickerRef.id }),
   z.object({ t: z.literal('sticker-front'), id: stickerRef.id }),
   z.object({
-    t: z.literal('go'),
-    step: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+    t: z.literal('back'),
+    step: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+    reason: z.enum(['back', 'retake', 'new-round']),
   }),
-  z.object({ t: z.literal('start') }),
-  z.object({ t: z.literal('stop') }),
-  z.object({ t: z.literal('continue') }),
-  z.object({ t: z.literal('retake') }),
-  z.object({ t: z.literal('new-round') }),
+  z.object({ t: z.literal('vote'), id: z.int().min(1), yes: z.boolean() }),
   z.object({ t: z.literal('still-ack'), from: memberId, shot: shotIndex }),
   z.object({ t: z.literal('final-get'), id: z.int().min(1) }),
   z.object({ t: z.literal('save-claim') }),

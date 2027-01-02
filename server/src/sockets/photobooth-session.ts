@@ -11,6 +11,7 @@ import {
   BOOTH_MIN_MEMBERS,
   BOOTH_START_LEAD_MS,
   BOOTH_STILL_EARLY_TOLERANCE_MS,
+  BOOTH_VOTE_MS,
   type BoothIntervalId,
   type BoothLayoutId,
 } from './photobooth.constants';
@@ -25,19 +26,27 @@ import type {
   BoothState,
   BoothSticker,
   BoothStep,
+  BoothVote,
+  BoothVoteReason,
+  BoothVoteStep,
   PhotoBackgroundMode,
 } from './photobooth.types';
 
 // The one shared photobooth session. This file is pure state and rules: no sockets, no timers, no
 // logging. The socket feature (photobooth.ts) feeds it requests and broadcasts the result.
 //
-// Rules, from the plan:
-// - Members are kept in join order. The leader is the earliest-joined ACTIVE member.
-// - Joining while a round is in progress puts you in 'waiting' until the round ends.
-// - Any active member may change the config. Only the leader moves between steps and runs the round.
-// - The session starts in a lobby. The leader moves the group out of it with `begin`, which needs
-//   at least 2 people. Config, `go` and `start` are refused while in the lobby.
-// - Everyone present leaving resets the session, back to the lobby.
+// Rules:
+// - There is no leader. Members are kept in join order (it decides where people stand).
+// - Going forward takes everyone: each active member marks themselves ready, and when all are,
+//   the group moves on ONE step. Any change to the step's settings, or a new arrival, clears every
+//   ready mark. At the photos step, being ready before the round starts the countdown.
+// - Going back (or throwing photos away) is a timed vote. With 2 or 3 people all must agree; with
+//   4, three are enough. Photos are kept when going back to the photos step, and thrown away when
+//   going further back or retaking.
+// - A countdown can't be stopped or paused.
+// - The session starts in a lobby, which needs at least 2 ready people to begin.
+// - Joining while a round exists puts you in 'waiting' until that round is gone.
+// - Everyone leaving resets the session, back to the lobby.
 
 export type Result = { ok: true } | { ok: false; reason: BoothDeniedReason };
 export type JoinResult =
@@ -54,12 +63,12 @@ interface MemberRecord {
   role: BoothRole;
   status: 'active' | 'waiting';
   ready: boolean;
-  /** Stills this member has sent this round (retries included). Capped, so nobody can flood the leader. */
+  /** Stills this member has sent this round (retries included). Capped, so nobody can flood the others. */
   stillAttempts: number;
 }
 
-// 'one-scene' needs the people cut out, so it can't run on the plain camera ('origin'). If the
-// leader has no backdrop yet, this is what it gets.
+// 'one-scene' needs the people cut out, so it can't run on the plain camera ('origin'). If no
+// backdrop has been picked yet, this is what it gets.
 const ONE_SCENE_FALLBACK_BACKGROUND: PhotoBackgroundMode = {
   id: 'color',
   mode: 'color',
@@ -80,10 +89,8 @@ const defaultConfig = (): BoothConfig => ({
   frameColor: BOOTH_DEFAULT_FRAME_COLOR,
 });
 
-/** Number of shots whose capture time is at or before `at`, counted from the round's current timeline. */
-function elapsedShots(round: BoothRound, at: number): number {
-  return Math.max(0, Math.floor((at - round.startAt) / round.intervalMs));
-}
+/** How many of `count` people must say yes. */
+const votesNeeded = (count: number): number => (count >= 4 ? count - 1 : count);
 
 export class BoothSession {
   private readonly now: () => number;
@@ -95,6 +102,8 @@ export class BoothSession {
   private config: BoothConfig = defaultConfig();
   private stickers: BoothSticker[] = [];
   private round: BoothRound | null = null;
+  private vote: BoothVote | null = null;
+  private voteSeq = 0; // never reset, so a vote id is never reused
   private final: BoothFinal | null = null;
   private finalBytes: Buffer | null = null;
   private finalSeq = 0; // never reset, so a final id is never reused
@@ -116,7 +125,6 @@ export class BoothSession {
       v: this.version,
       phase: this.phase,
       step: this.step,
-      leaderId: this.leaderId(),
       members: this.members.map(({ id, name, role, status, ready }) => ({
         id,
         name,
@@ -127,12 +135,9 @@ export class BoothSession {
       config: { ...this.config },
       stickers: this.stickers.map((sticker) => ({ ...sticker })),
       round: this.round ? { ...this.round, roster: [...this.round.roster] } : null,
+      vote: this.vote ? { ...this.vote, yes: [...this.vote.yes], no: [...this.vote.no] } : null,
       final: this.final ? { ...this.final, save: { ...this.final.save } } : null,
     };
-  }
-
-  leaderId(): number | null {
-    return this.leader()?.id ?? null;
   }
 
   isMember(id: number): boolean {
@@ -143,10 +148,6 @@ export class BoothSession {
     return this.members.map((m) => m.id);
   }
 
-  isLeader(id: number): boolean {
-    return this.leaderId() === id;
-  }
-
   isActiveMember(id: number): boolean {
     return this.members.some((m) => m.id === id && m.status === 'active');
   }
@@ -154,20 +155,16 @@ export class BoothSession {
   /** Both ends of a WebRTC connection must be active members. */
   canSignal(from: number, to: number): boolean {
     if (from === to) return false;
-    const a = this.members.find((m) => m.id === from);
-    const b = this.members.find((m) => m.id === to);
-    return a?.status === 'active' && b?.status === 'active';
+    return this.isActiveMember(from) && this.isActiveMember(to);
   }
 
-  /** Active members taking part in the current round, minus `except`. They get the final image. */
+  /** Active members except `except`. They get the final image. */
   finalRecipientIds(except: number): number[] {
-    return this.members
-      .filter((m) => m.status === 'active' && m.id !== except)
-      .map((m) => m.id);
+    return this.activeIds().filter((id) => id !== except);
   }
 
   canReceiveFinal(id: number): boolean {
-    return this.members.some((m) => m.id === id && m.status === 'active');
+    return this.isActiveMember(id);
   }
 
   finalImage(): { meta: BoothFinal; bytes: Buffer } | null {
@@ -181,6 +178,11 @@ export class BoothSession {
     return { finalId: this.final.id, by: this.final.save.by };
   }
 
+  /** The open vote, if any. The feature uses it to time the vote out. */
+  openVote(): { id: number; expiresAt: number } | null {
+    return this.vote ? { id: this.vote.id, expiresAt: this.vote.expiresAt } : null;
+  }
+
   // --- Membership --------------------------------------------------------------------------
 
   join(id: number, user: PublicUser): JoinResult {
@@ -191,12 +193,16 @@ export class BoothSession {
     }
     if (this.members.length >= BOOTH_MAX_MEMBERS) return { ok: false, reason: 'full' };
 
+    const status = this.round === null ? 'active' : 'waiting';
+    // Someone new should see what everyone is agreeing to, so the others confirm again.
+    if (status === 'active') this.clearReady();
+
     this.members.push({
       id,
       userId: user.id,
       name: user.nickname,
       role: user.role === 'admin' || user.role === 'partner' ? user.role : 'guest',
-      status: this.round === null ? 'active' : 'waiting',
+      status,
       ready: false,
       stillAttempts: 0,
     });
@@ -207,9 +213,7 @@ export class BoothSession {
   leave(id: number): void {
     const index = this.members.findIndex((m) => m.id === id);
     if (index === -1) return;
-
-    const wasLeader = this.leaderId() === id;
-    const [gone] = this.members.splice(index, 1);
+    this.members.splice(index, 1);
 
     if (this.members.length === 0) {
       this.reset();
@@ -222,49 +226,111 @@ export class BoothSession {
     }
 
     if (this.round) {
+      // The countdown carries on for whoever is left.
       this.round = { ...this.round, roster: this.round.roster.filter((r) => r !== id) };
-
-      if (wasLeader) {
-        // Stills only live in the leader's memory, so a round without a shared final image is lost
-        // and gets retaken by the next leader. Once the final image has been shared everyone
-        // already has it, so the round carries on and only the leadership changes.
-        // Every client already has every still once the round is complete, so only a round that
-        // was cut short is lost.
-        if (!this.final && this.round.status !== 'complete') this.resetRound();
-      } else if (gone.status === 'active' && this.step === 3 && this.round.status === 'running') {
-        this.stopRound();
+      // Nobody left who was in it: start the photos step afresh for those who were waiting.
+      if (this.round.roster.length === 0) {
+        this.resetRound();
+        this.step = 3;
+        this.vote = null;
       }
     }
 
+    if (this.vote) {
+      this.vote.yes = this.vote.yes.filter((v) => v !== id);
+      this.vote.no = this.vote.no.filter((v) => v !== id);
+      this.tally();
+    }
+
     this.bump();
   }
+
+  // --- Going forward -----------------------------------------------------------------------
 
   setReady(id: number, ready: boolean): Result {
     const member = this.members.find((m) => m.id === id);
-    if (!member) return deny('not_member');
-    if (member.ready !== ready) {
-      member.ready = ready;
-      this.bump();
+    if (!member || member.status !== 'active') return deny('not_member');
+
+    if (!ready) {
+      if (member.ready) {
+        member.ready = false;
+        this.bump();
+      }
+      return OK;
     }
+
+    if (this.vote) return deny('busy');
+    if (this.phase === 'flow') {
+      if (this.step === 1 && this.config.layoutId === null) return deny('no_layout');
+      if (this.step === 4) return deny('bad_step');
+      if (this.round !== null && !this.allShotsTaken()) return deny('locked');
+    }
+
+    const changed = !member.ready;
+    member.ready = true;
+    // Also checked when already ready: after someone leaves, one more press moves the group on.
+    const advanced = this.advanceIfAllReady();
+    if (changed || advanced) this.bump();
     return OK;
   }
 
-  // --- Leader controls ---------------------------------------------------------------------
+  // --- Going back (by vote) ----------------------------------------------------------------
 
-  /** Leader only: leaves the lobby for step 1. Needs at least BOOTH_MIN_MEMBERS people present. */
-  begin(id: number): Result {
-    const leader = this.requireLeader(id);
-    if (!leader.ok) return leader;
-    if (this.phase !== 'lobby') return deny('bad_step');
-    if (this.members.filter((m) => m.status === 'active').length < BOOTH_MIN_MEMBERS) {
-      return deny('too_few');
+  /**
+   * Proposes going back to `step`. 'retake' throws the photos away and returns to the photos step
+   * (allowed from that step too), 'new-round' also clears the stickers and returns to step 1.
+   */
+  propose(id: number, step: BoothVoteStep, reason: BoothVoteReason): Result {
+    if (!this.isActiveMember(id)) return deny('not_member');
+    if (this.phase === 'lobby') return deny('in_lobby');
+    if (this.vote) return deny('busy');
+    if (this.final?.save.status === 'saving') return deny('busy');
+    // A countdown runs to its end.
+    if (this.round !== null && !this.allShotsTaken()) return deny('locked');
+
+    const goesBack = step < this.step;
+    if (reason === 'back' && !goesBack) return deny('bad_step');
+    if (reason === 'retake' && (step !== 3 || this.round === null)) return deny('bad_step');
+    if (reason === 'new-round' && (step !== 1 || this.round?.status !== 'complete')) {
+      return deny('bad_step');
     }
 
-    this.phase = 'flow';
-    this.step = 1;
+    this.voteSeq += 1;
+    this.vote = {
+      id: this.voteSeq,
+      by: id,
+      step,
+      reason,
+      yes: [id],
+      no: [],
+      expiresAt: this.now() + BOOTH_VOTE_MS,
+    };
+    this.tally();
     this.bump();
     return OK;
   }
+
+  castVote(id: number, voteId: number, yes: boolean): Result {
+    if (!this.isActiveMember(id)) return deny('not_member');
+    const vote = this.vote;
+    // Too late: it has passed, failed or expired. Nothing to report.
+    if (!vote || vote.id !== voteId) return OK;
+    if (vote.yes.includes(id) || vote.no.includes(id)) return OK;
+
+    (yes ? vote.yes : vote.no).push(id);
+    this.tally();
+    this.bump();
+    return OK;
+  }
+
+  /** Called when a vote's time is up. Does nothing if it has already been settled. */
+  expireVote(voteId: number): void {
+    if (this.vote?.id !== voteId) return;
+    this.vote = null;
+    this.bump();
+  }
+
+  // --- Settings ----------------------------------------------------------------------------
 
   /** Any active member. When two change the same thing, the last one wins. */
   patchConfig(id: number, patch: BoothConfigPatchInput): Result {
@@ -281,8 +347,8 @@ export class BoothSession {
 
     const next: BoothConfig = { ...this.config, ...patch };
     if (next.scene === 'one-scene' && next.backgroundMode.mode === 'origin') {
-      // Switching to a shared scene, or asking for no backdrop inside one: keep the backdrop the
-      // leader already had, if it was one, rather than replacing it.
+      // Switching to a shared scene, or asking for no backdrop inside one: keep the backdrop there
+      // already was, if it was one, rather than replacing it.
       next.backgroundMode =
         this.config.backgroundMode.mode !== 'origin'
           ? this.config.backgroundMode
@@ -291,8 +357,8 @@ export class BoothSession {
 
     // Anyone's stale screen can send a layer order, so only active members stay in it.
     if (patch.layerOrder) {
-      const active = new Set(this.members.filter((m) => m.status === "active").map((m) => m.id))
-      next.layerOrder = [...new Set(patch.layerOrder)].filter((id) => active.has(id))
+      const active = new Set(this.activeIds());
+      next.layerOrder = [...new Set(patch.layerOrder)].filter((member) => active.has(member));
     }
 
     const changed = (Object.keys(next) as (keyof BoothConfig)[]).some((key) => {
@@ -304,6 +370,7 @@ export class BoothSession {
       // Positions belong to one layout's frame.
       if (next.layoutId !== this.config.layoutId) this.stickers = [];
       this.config = next;
+      this.clearReady();
       this.bump();
     }
     return OK;
@@ -355,136 +422,18 @@ export class BoothSession {
     return OK;
   }
 
-  go(id: number, step: BoothStep): Result {
-    const leader = this.requireLeader(id);
-    if (!leader.ok) return leader;
-    if (this.phase === 'lobby') return deny('in_lobby');
-
-    if (this.round !== null) {
-      if (step === 4 && this.round.status === 'complete') return OK;
-      // The frame step is reachable only once every shot has been taken.
-      if (step === 4 && this.shotsTaken() >= this.round.shots) {
-        this.round = { ...this.round, status: 'complete', taken: this.round.shots };
-        this.step = 4;
-        this.bump();
-        return OK;
-      }
-      return deny('locked'); // mid-round the leader uses stop / continue / retake instead
-    }
-
-    if (step === 4) return deny('bad_step');
-    if (step >= 2 && this.config.layoutId === null) return deny('no_layout');
-    if (step !== this.step) {
-      this.step = step;
-      this.bump();
-    }
-    return OK;
-  }
-
-  start(id: number): Result {
-    const leader = this.requireLeader(id);
-    if (!leader.ok) return leader;
-    if (this.phase === 'lobby') return deny('in_lobby');
-    if (this.round !== null) return deny('locked');
-    if (this.step !== 3) return deny('bad_step');
-
-    const shots = this.config.layoutId
-      ? BOOTH_LAYOUT_SHOTS[this.config.layoutId as BoothLayoutId]
-      : undefined;
-    const intervalMs = BOOTH_INTERVAL_MS[this.config.intervalId as BoothIntervalId];
-    if (!shots || !intervalMs) return deny('no_layout');
-
-    const active = this.members.filter((m) => m.status === 'active');
-    if (!active.every((m) => m.ready)) return deny('not_ready');
-
-    for (const member of this.members) member.stillAttempts = 0;
-    this.finalShares = 0;
-    this.round = {
-      status: 'running',
-      shots,
-      intervalMs,
-      startAt: this.now() + BOOTH_START_LEAD_MS,
-      firstShot: 0,
-      stoppedAt: null,
-      taken: null,
-      roster: active.map((m) => m.id),
-    };
-    this.bump();
-    return OK;
-  }
-
-  stop(id: number): Result {
-    const leader = this.requireLeader(id);
-    if (!leader.ok) return leader;
-    if (this.round?.status !== 'running') return deny('no_round');
-
-    this.stopRound();
-    this.bump();
-    return OK;
-  }
-
-  /** After a stop: restart the timeline for the shots that do not exist yet. */
-  continue(id: number): Result {
-    const leader = this.requireLeader(id);
-    if (!leader.ok) return leader;
-
-    const round = this.round;
-    if (round?.status !== 'stopped' || round.taken === null) return deny('no_round');
-    if (round.taken >= round.shots) return deny('bad_step'); // nothing left to take: go to the frame step
-
-    const active = this.members.filter((m) => m.status === 'active');
-    if (!active.every((m) => m.ready)) return deny('not_ready');
-
-    this.round = {
-      ...round,
-      status: 'running',
-      startAt: this.now() + BOOTH_START_LEAD_MS,
-      firstShot: round.taken,
-      stoppedAt: null,
-      taken: null,
-      roster: active.map((m) => m.id),
-    };
-    this.bump();
-    return OK;
-  }
-
-  /** Throws away the round's shots and final image: back to step 3, ready to start again. */
-  retake(id: number): Result {
-    const leader = this.requireLeader(id);
-    if (!leader.ok) return leader;
-    if (this.round === null) return deny('no_round');
-
-    this.resetRound();
-    this.bump();
-    return OK;
-  }
-
-  /** From the frame step, back to step 1 for another round. The settings are kept. */
-  newRound(id: number): Result {
-    const leader = this.requireLeader(id);
-    if (!leader.ok) return leader;
-    if (this.round?.status !== 'complete') return deny('bad_step');
-
-    this.resetRound();
-    this.stickers = [];
-    this.step = 1;
-    this.bump();
-    return OK;
-  }
+  // --- Final image and saving (once) -------------------------------------------------------
 
   /** Active members of the round's roster other than `from`: they all receive its stills. */
   stillRecipientIds(from: number): number[] {
     const round = this.round;
     if (!round) return [];
-    return this.members
-      .filter((m) => m.status === 'active' && m.id !== from && round.roster.includes(m.id))
-      .map((m) => m.id);
+    return this.activeIds().filter((id) => id !== from && round.roster.includes(id));
   }
 
-  /** Keeps the leader's final image in memory (never on disk) so members can fetch it again. */
+  /** Keeps a final image in memory (never on disk) so members can fetch it again. */
   setFinal(id: number, mime: BoothImageMime, bytes: Buffer): Result {
-    const leader = this.requireLeader(id);
-    if (!leader.ok) return leader;
+    if (!this.isActiveMember(id)) return deny('not_member');
     if (this.round?.status !== 'complete') return deny('bad_step');
     if (this.final && this.final.save.status !== 'none') return deny('busy'); // being saved, or saved
     if (this.finalShares >= BOOTH_MAX_FINAL_SHARES) return deny('limit');
@@ -497,13 +446,13 @@ export class BoothSession {
     return OK;
   }
 
-  // --- Saving to the gallery (once) --------------------------------------------------------
-
   /** Whoever claims first does the save. The actual upload happens over HTTP, outside this class. */
   claimSave(id: number): Result {
     const member = this.members.find((m) => m.id === id);
     if (!member || member.status !== 'active') return deny('not_member');
     if (member.role !== 'admin' && member.role !== 'partner') return deny('cannot_save');
+    // A vote may be about to throw this picture away.
+    if (this.vote) return deny('busy');
     if (!this.final) {
       if (this.round?.status !== 'complete') return deny('no_final');
       // Every client draws the frame itself, so no image was relayed: just record the save state.
@@ -544,9 +493,8 @@ export class BoothSession {
 
   /**
    * Whether `id` may send a still for `shot` right now, and counts the attempt. The shot must
-   * already exist on the server's timeline (or have been scheduled before the stop cut-off), so
-   * shots scheduled after a stop are refused here. Every member, the leader included, sends its
-   * stills to everyone else, so each client can draw the frame itself.
+   * already exist on the server's timeline. Every member sends its stills to everyone else, so
+   * each client can draw the frame itself.
    */
   checkStill(id: number, shot: number): Result {
     const member = this.members.find((m) => m.id === id);
@@ -555,15 +503,7 @@ export class BoothSession {
     if (!round || round.status === 'complete') return deny('no_round');
     if (member.status !== 'active' || !round.roster.includes(id)) return deny('not_member');
     if (shot >= round.shots) return deny('bad_step');
-
-    const existing =
-      round.status === 'running'
-        ? Math.min(
-            round.shots,
-            round.firstShot + elapsedShots(round, this.now() + BOOTH_STILL_EARLY_TOLERANCE_MS),
-          )
-        : (round.taken ?? 0);
-    if (shot >= existing) return deny('bad_step');
+    if (shot >= this.shotsTaken(BOOTH_STILL_EARLY_TOLERANCE_MS)) return deny('bad_step');
 
     if (member.stillAttempts >= round.shots * BOOTH_MAX_STILL_ATTEMPTS_PER_SHOT) {
       return deny('limit');
@@ -578,13 +518,91 @@ export class BoothSession {
     this.version += 1;
   }
 
-  private leader(): MemberRecord | undefined {
-    return this.members.find((m) => m.status === 'active') ?? this.members[0];
+  private activeIds(): number[] {
+    return this.members.filter((m) => m.status === 'active').map((m) => m.id);
   }
 
-  private requireLeader(id: number): Result {
-    if (!this.members.some((m) => m.id === id)) return deny('not_member');
-    return this.leaderId() === id ? OK : deny('not_leader');
+  private clearReady(): void {
+    for (const member of this.members) member.ready = false;
+  }
+
+  /** Moves the group on ONE stage if every active member is ready. */
+  private advanceIfAllReady(): boolean {
+    const active = this.members.filter((m) => m.status === 'active');
+    if (active.length === 0 || !active.every((m) => m.ready)) return false;
+
+    if (this.phase === 'lobby') {
+      if (active.length < BOOTH_MIN_MEMBERS) return false;
+      this.phase = 'flow';
+      this.step = 1;
+    } else if (this.step === 1 || this.step === 2) {
+      this.step = this.step === 1 ? 2 : 3;
+    } else if (this.step === 3 && this.round === null) {
+      if (!this.startRound()) return false;
+    } else if (this.step === 3 && this.round) {
+      this.round = { ...this.round, status: 'complete' };
+      this.step = 4;
+    } else {
+      return false;
+    }
+
+    this.clearReady();
+    return true;
+  }
+
+  private startRound(): boolean {
+    const shots = this.config.layoutId
+      ? BOOTH_LAYOUT_SHOTS[this.config.layoutId as BoothLayoutId]
+      : undefined;
+    const intervalMs = BOOTH_INTERVAL_MS[this.config.intervalId as BoothIntervalId];
+    if (!shots || !intervalMs) return false;
+
+    for (const member of this.members) member.stillAttempts = 0;
+    this.finalShares = 0;
+    this.round = {
+      status: 'running',
+      shots,
+      intervalMs,
+      startAt: this.now() + BOOTH_START_LEAD_MS,
+      roster: this.activeIds(),
+    };
+    return true;
+  }
+
+  /** Settles the vote if the answers so far decide it. */
+  private tally(): void {
+    const vote = this.vote;
+    if (!vote) return;
+
+    const active = this.activeIds();
+    const needed = votesNeeded(active.length);
+    const yes = vote.yes.filter((id) => active.includes(id)).length;
+    const no = vote.no.filter((id) => active.includes(id)).length;
+
+    if (yes >= needed) {
+      this.vote = null;
+      // Going from the frame step back to the photos step keeps the photos.
+      const keepsPhotos = vote.reason === 'back' && vote.step === 3;
+      if (this.round !== null && !keepsPhotos) this.resetRound();
+      if (vote.reason === 'new-round') this.stickers = [];
+      this.step = vote.step;
+      this.clearReady();
+    } else if (active.length - no < needed) {
+      this.vote = null; // it can no longer pass
+    }
+  }
+
+  /** How many shots exist right now (indexes 0..n-1), looking `aheadMs` into the future. */
+  private shotsTaken(aheadMs = 0): number {
+    const round = this.round;
+    if (!round) return 0;
+    if (round.status === 'complete') return round.shots;
+    const elapsed = Math.floor((this.now() + aheadMs - round.startAt) / round.intervalMs);
+    return Math.min(round.shots, Math.max(0, elapsed));
+  }
+
+  private allShotsTaken(): boolean {
+    return this.round !== null && this.shotsTaken() >= this.round.shots;
   }
 
   private requireStickerEditing(id: number): Result {
@@ -595,33 +613,12 @@ export class BoothSession {
     return OK;
   }
 
-  /** How many shots exist right now (indexes 0..n-1). */
-  private shotsTaken(): number {
-    const round = this.round;
-    if (!round) return 0;
-    if (round.status === 'running') {
-      return Math.min(round.shots, round.firstShot + elapsedShots(round, this.now()));
-    }
-    return round.taken ?? round.shots;
-  }
-
-  /** The server decides the cut-off: shots scheduled after this moment do not exist. */
-  private stopRound(): void {
-    const round = this.round;
-    if (round?.status !== 'running') return;
-
-    const stoppedAt = this.now();
-    const taken = Math.min(round.shots, round.firstShot + elapsedShots(round, stoppedAt));
-    this.round = { ...round, status: 'stopped', stoppedAt, taken };
-  }
-
-  /** Back to "no round": drops the round and final image, promotes waiting members, lands on step 3. */
+  /** Drops the round and final image, and lets waiting members in. The caller sets the step. */
   private resetRound(): void {
     this.round = null;
     this.final = null;
     this.finalBytes = null;
     this.finalShares = 0;
-    this.step = 3;
     for (const member of this.members) {
       member.stillAttempts = 0;
       if (member.status === 'waiting') {
@@ -636,10 +633,10 @@ export class BoothSession {
     this.members = [];
     this.config = defaultConfig();
     this.stickers = [];
+    this.vote = null;
     this.phase = 'lobby';
     this.step = 1;
     this.resetRound();
-    this.step = 1;
     this.bump();
   }
 }

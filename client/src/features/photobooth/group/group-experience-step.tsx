@@ -22,7 +22,7 @@ import { describeDenied } from "./denied-message"
 import { GroupRoster } from "./group-roster"
 import { GroupStage } from "./group-stage"
 import { layerRoster } from "./layer-roster"
-import { WaitingForLeader } from "./waiting-for-leader"
+import { useReadyToggle } from "./use-ready-toggle"
 
 const SCENES: { id: BoothScene; name: string; hint: string }[] = [
   {
@@ -39,7 +39,8 @@ const SCENES: { id: BoothScene; name: string; hint: string }[] = [
 
 /**
  * Step 2 of the group flow. Each person checks their own camera. Anyone can change the settings and
- * everyone sees them at once, so what you see is what the group will get. Only the leader moves on.
+ * everyone sees them at once, so what you see is what the group will get. The group moves on when
+ * everyone has pressed Next.
  */
 export function GroupExperienceStep({
   camera,
@@ -53,14 +54,15 @@ export function GroupExperienceStep({
   localSourceRef: RefObject<PackSource | null>
   onExit: () => void
 }) {
-  const { state, me, isLeader, denied, actions } = useBoothSessionContext()
+  const { state, me, denied, actions } = useBoothSessionContext()
+  const next = useReadyToggle()
   if (!state) return null
 
   const { config } = state
   const together = config.scene === "one-scene"
-  const error = describeDenied(denied, ["go", "config"])
+  const error = describeDenied(denied, ["ready", "config", "back"])
 
-  // The people in the round, in the leader's order (join order until the leader changes it): back
+  // The people in the round, in the chosen order (join order until someone changes it): back
   // to front in a shared scene, left to right in separate cells.
   const active = state.members.filter((member) => member.status === "active")
   const ordered = layerRoster(
@@ -267,11 +269,14 @@ export function GroupExperienceStep({
       </CardContent>
 
       <CardFooter>
-        {isLeader ? (
-          <StepActions onBack={() => actions.go(1)} onNext={() => actions.go(3)} />
-        ) : (
-          <WaitingForLeader what="to continue" />
-        )}
+        <StepActions
+          onBack={() => actions.propose(1, "back")}
+          backDisabled={next.blocked}
+          onNext={next.toggle}
+          nextCount={next.count}
+          nextPressed={next.ready}
+          nextDisabled={next.blocked}
+        />
       </CardFooter>
     </Card>
   )

@@ -85,7 +85,7 @@ export default function Photobooth() {
   )
 }
 
-/** "With others": the waiting room first, then the shared steps once the leader starts. */
+/** "With others": the waiting room first, then the shared steps once everyone is ready. */
 function GroupPhotobooth({ onExit }: { onExit: () => void }) {
   const { state } = useBoothSessionContext()
   const inFlow = state?.phase === "flow"
@@ -99,7 +99,7 @@ function GroupPhotobooth({ onExit }: { onExit: () => void }) {
         subtitle={
           inFlow
             ? "Choose a layout, set up the camera, and take your photos together."
-            : "Wait for everyone to join, then the leader starts."
+            : "Wait for everyone to join."
         }
       >
         <div

@@ -9,9 +9,8 @@ import {
 import { boothChannel } from "../session/booth-channel"
 import { useBoothSessionContext } from "../session/booth-session-context"
 
-const LEADER_CURSOR_COLOR = "#ff5d8f"
-/** For everyone else, by their place in the member list, so all screens agree. */
-const MEMBER_CURSOR_COLORS = ["#3b82f6", "#22c55e", "#f59e0b", "#8b5cf6"]
+/** By place in the member list, so all screens agree. */
+const MEMBER_CURSOR_COLORS = ["#ff5d8f", "#3b82f6", "#22c55e", "#f59e0b"]
 
 type Position = Peer["pos"]
 
@@ -38,13 +37,10 @@ export function MemberCursors() {
   const others = JSON.stringify(
     (state?.members ?? []).flatMap((member, index) => {
       if (member.id === me) return []
-      const leader = member.id === state?.leaderId
       return {
         id: member.id,
-        name: leader ? `${member.name} (leader)` : member.name,
-        color: leader
-          ? LEADER_CURSOR_COLOR
-          : MEMBER_CURSOR_COLORS[index % MEMBER_CURSOR_COLORS.length],
+        name: member.name,
+        color: MEMBER_CURSOR_COLORS[index % MEMBER_CURSOR_COLORS.length],
       }
     })
   )
