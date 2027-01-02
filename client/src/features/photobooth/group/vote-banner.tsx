@@ -49,7 +49,7 @@ export function VoteBanner() {
     <div
       role="alertdialog"
       aria-label={question(vote)}
-      className="fixed inset-x-3 top-3 z-50 mx-auto max-w-md overflow-hidden rounded-xl border bg-card text-card-foreground shadow-lg animate-in fade-in slide-in-from-top-4"
+      className="fixed inset-x-3 top-16 z-50 mx-auto max-w-md overflow-hidden rounded-xl border bg-card text-card-foreground shadow-lg animate-in fade-in slide-in-from-top-4"
     >
       <div className="flex items-center gap-3 p-3">
         <div className="min-w-0 flex-1">

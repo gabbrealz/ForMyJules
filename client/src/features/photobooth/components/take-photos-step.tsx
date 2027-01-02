@@ -31,6 +31,7 @@ import { useBackdrop } from "../hooks/use-backdrop"
 import type { CameraState } from "../hooks/use-camera"
 import type { Experience, PhotoLayout } from "../types"
 import { CameraPreview } from "./camera-preview"
+import { COUNTDOWN_SHADOW_CLASS } from "./countdown-style"
 import { STEP_BUTTON_CLASS, StepActions } from "./step-actions"
 
 import { ImageViewer } from "#features/photos"
@@ -401,7 +402,7 @@ export function TakePhotosStep({
                     aria-hidden
                     className="pointer-events-none absolute inset-0 grid place-items-center animate-in fade-in zoom-in-50 duration-300"
                   >
-                    <span className="font-heading text-8xl font-bold text-cream drop-shadow-lg">
+                    <span className={cn("font-heading text-8xl font-bold text-cream", COUNTDOWN_SHADOW_CLASS)}>
                       {countdown}
                     </span>
                   </div>

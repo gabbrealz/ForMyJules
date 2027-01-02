@@ -24,6 +24,8 @@ import {
 
 import { GroupStepCardHeader } from "./group-step-card-header"
 import { STEP_BUTTON_CLASS, StepActions } from "../components/step-actions"
+import { COUNTDOWN_SHADOW_CLASS } from "../components/countdown-style"
+import { GetReady } from "./get-ready"
 import { LAYOUTS, getFilter } from "../constants"
 import type { CameraState } from "../hooks/use-camera"
 import type { PackSource } from "../rtc/alpha-pack"
@@ -348,19 +350,15 @@ export function GroupPhotosStep({
                 Photo {Math.min(nextShot + 1, total)} of {total}
               </Badge>
 
-              {progress?.kind === "lead-in" && (
-                <span className="pointer-events-none absolute inset-x-0 bottom-10 text-center font-heading text-2xl font-bold text-cream drop-shadow-lg">
-                  Get ready
-                </span>
-              )}
+              {round && progress?.kind === "lead-in" && <GetReady startAt={round.startAt} />}
 
-              {progress && progress.kind !== "finished" && (
+              {progress?.kind === "counting" && (
                 <div
                   key={`countdown-${progress.shot}-${progress.secondsLeft}-${progress.kind}`}
                   aria-hidden
                   className="pointer-events-none absolute inset-0 grid place-items-center animate-in fade-in zoom-in-50 duration-300"
                 >
-                  <span className="font-heading text-8xl font-bold text-cream drop-shadow-lg">
+                  <span className={cn("font-heading text-8xl font-bold text-cream", COUNTDOWN_SHADOW_CLASS)}>
                     {progress.secondsLeft}
                   </span>
                 </div>
@@ -376,7 +374,11 @@ export function GroupPhotosStep({
               )}
 
               <span className="sr-only" aria-live="assertive">
-                {progress && progress.kind !== "finished" ? progress.secondsLeft : ""}
+                {progress?.kind === "lead-in"
+                  ? "Get ready"
+                  : progress?.kind === "counting"
+                    ? progress.secondsLeft
+                    : ""}
               </span>
             </GroupStage>
             </div>
